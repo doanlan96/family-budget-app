@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { useInstallPrompt } from './composables/useInstallPrompt'
 import { createAppRouter } from './router'
+import { useLedgerStore } from './stores/ledger'
 import { useThemeStore } from './theme/store'
 import './styles/main.scss'
 
@@ -16,3 +17,9 @@ useThemeStore()
 useInstallPrompt()
 
 app.mount('#app')
+
+// Open the local ledger after the first paint. Screens render from `ready: false`; a storage
+// failure only sets `error` on the store, it never stops the app.
+useLedgerStore()
+  .init()
+  .catch(() => undefined)

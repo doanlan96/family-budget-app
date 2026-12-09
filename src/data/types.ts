@@ -91,7 +91,10 @@ export interface RowOf {
 }
 
 /** What a caller passes to create a row: ids and sync fields are filled in by the store. */
-export type NewRow<T extends SyncMeta & { id: Uuid }> = Omit<T, 'id' | 'updatedAt' | 'deletedAt'> & {
+export type NewRow<T extends SyncMeta & { id: Uuid }> = Omit<
+  T,
+  'id' | 'updatedAt' | 'deletedAt'
+> & {
   /** Optional: callers that need a known id (generated recurring items, tests) may supply one. */
   id?: Uuid
 }
@@ -126,7 +129,10 @@ export interface LedgerRepository {
   createCategory(input: NewRow<Category>): Promise<Category>
   updateCategory(id: Uuid, patch: Partial<Omit<Category, 'id' | 'kind'>>): Promise<Category>
   createTransaction(input: NewRow<Transaction>): Promise<Transaction>
-  updateTransaction(id: Uuid, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>): Promise<Transaction>
+  updateTransaction(
+    id: Uuid,
+    patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>,
+  ): Promise<Transaction>
   createBudget(input: NewRow<Budget>): Promise<Budget>
   updateBudget(id: Uuid, patch: Partial<Omit<Budget, 'id'>>): Promise<Budget>
   createRecurringRule(input: NewRow<RecurringRule>): Promise<RecurringRule>
