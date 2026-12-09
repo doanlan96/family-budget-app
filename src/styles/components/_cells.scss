@@ -1,0 +1,76 @@
+// Settings-style rows inside a .card.
+.cells > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) var(--s-4);
+  text-align: left;
+
+  &:active {
+    background: var(--surface-2);
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    flex: none;
+
+    .icon {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+
+  &__title {
+    font-weight: var(--fw-medium);
+  }
+
+  &__sub {
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  &__value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--text-2);
+    font-size: var(--fs-footnote);
+    max-width: 50%;
+    text-align: right;
+  }
+
+  &__chev {
+    width: 18px;
+    height: 18px;
+    color: var(--text-3);
+    flex: none;
+  }
+}
+
+.dot-accent {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--border-strong);
+  flex: none;
+}

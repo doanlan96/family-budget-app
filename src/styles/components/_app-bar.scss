@@ -1,0 +1,30 @@
+.appbar {
+  display: grid;
+  grid-template-columns: var(--hit) 1fr var(--hit);
+  align-items: center;
+  min-height: var(--appbar-h);
+  padding: 0 var(--s-2);
+
+  &__title {
+    font-size: var(--fs-callout);
+    font-weight: var(--fw-semibold);
+    text-align: center;
+  }
+
+  &__side {
+    width: var(--hit);
+  }
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r-full);
+  color: var(--text);
+
+  &:active {
+    background: var(--surface-2);
+  }
+}

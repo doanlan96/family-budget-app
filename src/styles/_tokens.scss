@@ -1,0 +1,240 @@
+/* ==========================================================================
+   Design tokens: Sổ Nhà (ported from design/prototype/css/tokens.css; keep identical)
+   Theme = [data-preset] x [data-scheme]. Both attributes live on <html>
+   (set by src/theme/store.ts and public/theme-init.js), but every block also works on any element, which is how
+   the theme picker previews a preset without touching the real theme.
+   Contrast of every pair below is verified by design/tools/contrast.mjs and src/theme/tokens.test.ts.
+   ========================================================================== */
+
+/* ---------- 1. Scale tokens (theme independent) ------------------------- */
+:root {
+  /* spacing: 4 / 8 px scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* radius */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-full: 999px;
+
+  /* type: rem based so Dynamic Type (see app.css, html font) scales it */
+  --font: -apple-system, system-ui, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --fs-caption: 0.75rem;
+  --fs-footnote: 0.8125rem;
+  --fs-body: 1rem;
+  --fs-callout: 1.0625rem;
+  --fs-title3: 1.25rem;
+  --fs-title2: 1.5rem;
+  --fs-title1: 1.875rem;
+  --fs-amount: 3rem;
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.45;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* touch + layout */
+  --hit: 48px; /* Android 48dp; never below 44 (iOS) */
+  --tabbar-h: 56px;
+  --appbar-h: 52px;
+
+  /* motion */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* safe areas (viewport-fit=cover is set in index.html) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+}
+
+/* ---------- 2. Scheme tokens (light / dark), shared by all presets ------ */
+:root,
+[data-scheme="light"] {
+  color-scheme: light;
+
+  /* money semantics: blue = in, vermilion = out. Blue/orange-red stays
+     separable under red-green colour blindness; sign + icon + label always
+     accompany the colour. */
+  --income: #0b5cbf;
+  --income-soft: #e4eefb;
+  --expense: #b42318;
+  --expense-soft: #fcebe8;
+  --warning: #b36d00; /* bar fill, UI >= 3:1 */
+  --warning-text: #8a5300; /* text >= 4.5:1 */
+  --warning-soft: #fff1d6;
+  --danger: #b42318;
+  --danger-soft: #fcebe8;
+  --overlay: rgba(12, 20, 26, 0.45);
+
+  /* category palette: 10 slots. Fill with --on-cat glyph on top */
+  --on-cat: #ffffff;
+  --cat-1: #c2410c;
+  --cat-2: #a16207;
+  --cat-3: #4d7c0f;
+  --cat-4: #15803d;
+  --cat-5: #0f766e;
+  --cat-6: #0369a1;
+  --cat-7: #4338ca;
+  --cat-8: #7e22ce;
+  --cat-9: #be185d;
+  --cat-10: #57534e;
+
+  --shadow-card: 0 1px 2px rgba(17, 34, 44, 0.06), 0 6px 20px rgba(17, 34, 44, 0.05);
+  --shadow-sheet: 0 -8px 32px rgba(17, 34, 44, 0.18);
+  --shadow-fab: 0 6px 16px rgba(17, 34, 44, 0.22);
+}
+
+[data-scheme="dark"] {
+  color-scheme: dark;
+
+  --income: #7db4ff;
+  --income-soft: #16284a;
+  --expense: #ff9c8e;
+  --expense-soft: #3c1d1a;
+  --warning: #e0a22b;
+  --warning-text: #ffc04d;
+  --warning-soft: #3a2c0e;
+  --danger: #ff9c8e;
+  --danger-soft: #3c1d1a;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --on-cat: #0f1419;
+  --cat-1: #fb923c;
+  --cat-2: #fbbf24;
+  --cat-3: #a3e635;
+  --cat-4: #4ade80;
+  --cat-5: #2dd4bf;
+  --cat-6: #38bdf8;
+  --cat-7: #818cf8;
+  --cat-8: #c084fc;
+  --cat-9: #f472b6;
+  --cat-10: #a8a29e;
+
+  /* dark mode separates layers with a hairline, not shadow */
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-fab: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 3. Presets x scheme ----------------------------------------- */
+/* Role legend:
+   bg / surface / surface-2     page, card, inset (inputs, keys)
+   border / border-strong       hairline (decorative) / control edge (>= 3:1)
+   text / text-2 / text-3       primary / secondary / tertiary (all >= 4.5:1)
+   accent / on-accent           button + active fill, and the text on it
+   accent-text                  accent used as text or icon on bg/surface/soft
+   accent-soft                  tinted background for selected rows and chips   */
+
+/* Xanh biển (default) */
+:root,
+[data-preset="ocean"][data-scheme="light"] {
+  --bg: #f1f6f8; --surface: #ffffff; --surface-2: #e8eff2;
+  --border: #dce5ea; --border-strong: #798c98;
+  --text: #11222c; --text-2: #43555f; --text-3: #586a75;
+  --accent: #0b6b86; --on-accent: #ffffff; --accent-text: #0a6580; --accent-soft: #ddeff4;
+}
+[data-preset="ocean"][data-scheme="dark"] {
+  --bg: #0c1519; --surface: #142126; --surface-2: #1c2d33;
+  --border: #243840; --border-strong: #6f8791;
+  --text: #e9f1f4; --text-2: #b3c4cb; --text-3: #93a7af;
+  --accent: #5bc0dc; --on-accent: #06232b; --accent-text: #7cd0e8; --accent-soft: #17323b;
+}
+
+/* Xanh lá */
+[data-preset="forest"][data-scheme="light"] {
+  --bg: #f2f7f3; --surface: #ffffff; --surface-2: #e8f0ea;
+  --border: #dce7df; --border-strong: #7d9486;
+  --text: #121f17; --text-2: #435248; --text-3: #56655b;
+  --accent: #1b7a48; --on-accent: #ffffff; --accent-text: #17703f; --accent-soft: #ddf0e3;
+}
+[data-preset="forest"][data-scheme="dark"] {
+  --bg: #0c1610; --surface: #131f17; --surface-2: #1b2b21;
+  --border: #25382c; --border-strong: #6f8f7b;
+  --text: #e8f2eb; --text-2: #b1c5b8; --text-3: #90a898;
+  --accent: #5ed08f; --on-accent: #052414; --accent-text: #7bdba5; --accent-soft: #173226;
+}
+
+/* Tím */
+[data-preset="violet"][data-scheme="light"] {
+  --bg: #f5f3fa; --surface: #ffffff; --surface-2: #ece8f5;
+  --border: #e1dcee; --border-strong: #8a82a3;
+  --text: #1a1527; --text-2: #4b4560; --text-3: #5f5976;
+  --accent: #6a43c6; --on-accent: #ffffff; --accent-text: #6038ba; --accent-soft: #e9e2f8;
+}
+[data-preset="violet"][data-scheme="dark"] {
+  --bg: #120f1b; --surface: #1a1626; --surface-2: #241f34;
+  --border: #302a44; --border-strong: #8179a0;
+  --text: #efebf8; --text-2: #c0b8d6; --text-3: #9d95b8;
+  --accent: #b39dff; --on-accent: #1b0f40; --accent-text: #c4b3ff; --accent-soft: #2a2144;
+}
+
+/* Cam */
+[data-preset="orange"][data-scheme="light"] {
+  --bg: #f9f4ef; --surface: #ffffff; --surface-2: #f1e9e0;
+  --border: #e8ddd1; --border-strong: #99897a;
+  --text: #25190f; --text-2: #5a4a3c; --text-3: #6b5a4b;
+  --accent: #b24e0a; --on-accent: #ffffff; --accent-text: #a04609; --accent-soft: #fbe8d8;
+}
+[data-preset="orange"][data-scheme="dark"] {
+  --bg: #17110c; --surface: #201812; --surface-2: #2b2119;
+  --border: #3a2d22; --border-strong: #99836f;
+  --text: #f6ede4; --text-2: #d2c0ae; --text-3: #ad9a87;
+  --accent: #ffa45c; --on-accent: #2b1200; --accent-text: #ffb57a; --accent-soft: #3a2615;
+}
+
+/* Hồng */
+[data-preset="rose"][data-scheme="light"] {
+  --bg: #faf3f5; --surface: #ffffff; --surface-2: #f3e8ec;
+  --border: #eadce2; --border-strong: #9c8590;
+  --text: #271720; --text-2: #5c4551; --text-3: #6d5560;
+  --accent: #c02661; --on-accent: #ffffff; --accent-text: #b02058; --accent-soft: #fbe3ec;
+}
+[data-preset="rose"][data-scheme="dark"] {
+  --bg: #170e12; --surface: #20151a; --surface-2: #2c1d24;
+  --border: #3c2a33; --border-strong: #a0828f;
+  --text: #f7ecf0; --text-2: #d4bdc6; --text-3: #b09aa4;
+  --accent: #ff8fb5; --on-accent: #3a0a1e; --accent-text: #ffa5c4; --accent-soft: #3d1b28;
+}
+
+/* Xám than; also the neutral base of the custom preset
+   (the theme store then overrides the 5 accent roles inline on <html>) */
+[data-preset="slate"][data-scheme="light"],
+[data-preset="custom"][data-scheme="light"] {
+  --bg: #f4f5f6; --surface: #ffffff; --surface-2: #eaecee;
+  --border: #dfe2e5; --border-strong: #868e96;
+  --text: #14181c; --text-2: #444b52; --text-3: #596169;
+  --accent: #38424d; --on-accent: #ffffff; --accent-text: #38424d; --accent-soft: #e3e7eb;
+}
+[data-preset="slate"][data-scheme="dark"],
+[data-preset="custom"][data-scheme="dark"] {
+  --bg: #0f1114; --surface: #181b1f; --surface-2: #22262b;
+  --border: #2d3238; --border-strong: #7d8791;
+  --text: #edeff1; --text-2: #bac0c7; --text-3: #98a0a9;
+  --accent: #c3ccd6; --on-accent: #12161a; --accent-text: #d2d9e1; --accent-soft: #2a3038;
+}
+
+/* ---------- 5. Reduced motion ------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+}

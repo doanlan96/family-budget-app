@@ -1,0 +1,26 @@
+// Bottom sheet content inside Vant's Popup (position bottom, round).
+.van-popup--bottom.van-popup--round {
+  --van-popup-round-radius: var(--r-xl);
+  box-shadow: var(--shadow-sheet);
+}
+
+.sheet {
+  &__grab {
+    justify-self: center;
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border-strong);
+    margin-bottom: var(--s-2);
+  }
+
+  &__title {
+    font-size: var(--fs-title3);
+    font-weight: var(--fw-bold);
+  }
+
+  &__text {
+    color: var(--text-2);
+    font-size: var(--fs-footnote);
+  }
+}

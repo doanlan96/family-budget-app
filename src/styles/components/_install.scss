@@ -1,0 +1,62 @@
+// Install helper sheet (design/prototype/css/app.css, "install").
+.install {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+
+  .btn--block {
+    margin-top: 0;
+  }
+
+  &__arrow {
+    justify-self: center;
+    color: var(--accent-text);
+    animation: bob 1.6s var(--ease-inout) infinite;
+
+    .icon {
+      width: 28px;
+      height: 28px;
+    }
+  }
+}
+
+.steps {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-2) 0;
+
+  li {
+    display: flex;
+    gap: var(--s-3);
+    align-items: center;
+  }
+
+  &__ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-md);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  &__body {
+    display: grid;
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+
+    strong {
+      color: var(--text);
+      font-size: var(--fs-body);
+      font-weight: var(--fw-semibold);
+    }
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(4px);
+  }
+}
