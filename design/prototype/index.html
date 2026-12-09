@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi" data-preset="ocean" data-scheme="light">
+<head>
+  <meta charset="utf-8">
+  <title>Sổ Nhà</title>
+  <!-- viewport-fit=cover lets the layout reach the notch / Android cutout; env(safe-area-inset-*) keeps content clear of it -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <!-- Pre-JS fallback only. js/theme.js keeps a single tag in sync with the chosen theme (--bg). -->
+  <meta name="theme-color" content="#f1f6f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1519" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sổ Nhà">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <!-- Synchronous on purpose: puts the saved theme on <html> before first paint (no flash). -->
+  <script src="js/color.js"></script>
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="device">
+    <div class="app" id="app"></div>
+  </div>
+  <noscript>Cần bật JavaScript để xem bản thiết kế thử.</noscript>
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
