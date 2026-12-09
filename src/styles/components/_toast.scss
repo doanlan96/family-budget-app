@@ -1,0 +1,40 @@
+// Update toast: sits above the tab bar, inside the safe area.
+.toast-host {
+  position: absolute;
+  left: var(--s-4);
+  right: var(--s-4);
+  bottom: calc(var(--sab) + var(--s-4));
+  z-index: 20;
+  pointer-events: none;
+}
+
+.has-tabbar .toast-host {
+  bottom: calc(var(--tabbar-h) + var(--sab) + var(--s-6));
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: var(--hit);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-medium);
+  box-shadow: var(--shadow-sheet);
+  pointer-events: auto;
+  animation: sheet-up var(--dur) var(--ease-out);
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &__msg {
+    flex: 1;
+    min-width: 0;
+  }
+}

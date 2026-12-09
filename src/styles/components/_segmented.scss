@@ -1,0 +1,25 @@
+.seg {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--surface-2);
+  border-radius: var(--r-full);
+
+  &__btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 var(--s-3);
+    border-radius: var(--r-full);
+    text-align: center;
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+
+    &.is-on {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: var(--fw-semibold);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--border);
+    }
+  }
+}

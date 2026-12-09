@@ -1,0 +1,61 @@
+// Vant 4 bridge (DESIGN section 6): point Vant's own --van-* variables at our tokens so every
+// Vant component follows the preset and dark mode.
+//
+// Specificity matters: Vant's ConfigProvider with theme="dark" redefines text/background
+// variables on its own element (`.van-theme-dark`), which would beat a plain `:root` rule for
+// every descendant. `html:root` and the doubled provider selectors win over both.
+html:root,
+.van-config-provider.van-theme-light,
+.van-config-provider.van-theme-dark {
+  --van-primary-color: var(--accent);
+  --van-success-color: var(--income);
+  --van-danger-color: var(--danger);
+  --van-warning-color: var(--warning);
+  --van-text-color: var(--text);
+  --van-text-color-2: var(--text-2);
+  --van-text-color-3: var(--text-3);
+  --van-background: var(--bg);
+  --van-background-2: var(--surface);
+  --van-background-3: var(--surface-2);
+  --van-border-color: var(--border);
+  --van-active-color: var(--surface-2);
+  --van-active-opacity: 1;
+  --van-gray-1: var(--surface-2);
+  --van-gray-2: var(--border);
+  --van-gray-5: var(--border-strong);
+  --van-gray-6: var(--text-3);
+  --van-gray-7: var(--text-2);
+  --van-gray-8: var(--text);
+  --van-base-font: var(--font);
+  --van-radius-sm: var(--r-xs);
+  --van-radius-md: var(--r-sm);
+  --van-radius-lg: var(--r-md);
+  --van-radius-max: var(--r-full);
+  --van-padding-xs: var(--s-2);
+  --van-padding-sm: var(--s-3);
+  --van-padding-md: var(--s-4);
+  --van-padding-lg: var(--s-6);
+  --van-padding-xl: var(--s-8);
+  --van-button-primary-background: var(--accent);
+  --van-button-primary-border-color: var(--accent);
+  --van-button-primary-color: var(--on-accent);
+  --van-button-default-height: var(--hit);
+  --van-tabbar-height: var(--tabbar-h);
+  --van-tabbar-item-active-color: var(--accent-text);
+  --van-tabbar-item-active-background: transparent;
+  --van-tabbar-background: var(--surface);
+  --van-switch-on-background: var(--accent);
+  --van-progress-color: var(--accent);
+  --van-progress-background: var(--surface-2);
+  --van-cell-background: var(--surface);
+  --van-cell-text-color: var(--text);
+  --van-cell-value-color: var(--text-2);
+  --van-cell-border-color: var(--border);
+  --van-dialog-background: var(--surface);
+  --van-popup-background: var(--surface);
+  --van-overlay-background: var(--overlay);
+  --van-number-keyboard-background: var(--surface-2);
+  --van-number-keyboard-key-background: var(--surface);
+  --van-nav-bar-background: var(--bg);
+  --van-nav-bar-title-text-color: var(--text);
+}

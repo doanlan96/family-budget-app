@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi" data-preset="ocean" data-scheme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sổ Nhà</title>
+    <!-- viewport-fit=cover lets the layout reach the notch / cutout; env(safe-area-inset-*) keeps
+         content clear of it. Zooming stays enabled (accessibility). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Thu chi của hai vợ chồng, trong một cuốn sổ." />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Pre-JS fallback. The theme store rewrites the content of both tags to the chosen theme. -->
+    <meta name="theme-color" content="#f1f6f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c1519" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Sổ Nhà" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <!-- Synchronous on purpose: puts the saved theme on <html> before first paint (no flash). -->
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Sổ Nhà cần bật JavaScript để chạy.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Sổ Nhà</title>
+  <rect width="512" height="512" fill="#0b6b86"/>
+  <!-- house silhouette -->
+  <path fill="#ffffff" d="M256 104 108 232a20 20 0 0 0-7 15v137a28 28 0 0 0 28 28h254a28 28 0 0 0 28-28V247a20 20 0 0 0-7-15L256 104z"/>
+  <!-- notebook page inside the house: ruled lines -->
+  <rect x="176" y="250" width="160" height="22" rx="11" fill="#0b6b86"/>
+  <rect x="176" y="296" width="160" height="22" rx="11" fill="#0b6b86"/>
+  <rect x="176" y="342" width="96" height="22" rx="11" fill="#0b6b86"/>
+  <!-- chimney-style bookmark tab -->
+  <path fill="#ffffff" d="M338 120h40v66l-40-34z"/>
+</svg>

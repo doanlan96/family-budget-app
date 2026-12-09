@@ -1,5 +1,5 @@
 // Contrast checker for the design tokens. Run: node design/tools/contrast.mjs
-// Reads design/prototype/css/tokens.css, so the numbers always match the file.
+// Reads src/styles/_tokens.scss (the app tokens, single source of truth), so the numbers always match.
 // Writes a Markdown report to stdout; exits 1 if any AA pair fails.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const css = readFileSync(path.join(here, "../prototype/css/tokens.css"), "utf8");
+const css = readFileSync(path.join(here, "../../src/styles/_tokens.scss"), "utf8");
 const require = createRequire(import.meta.url);
 const C = require(path.join(here, "../prototype/js/color.js"));
 
