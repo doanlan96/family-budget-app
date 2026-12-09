@@ -347,19 +347,24 @@ Styles: tokens must be CSS custom properties (to switch at runtime); SCSS handle
 
 ---
 
-## 10. Open questions for the owner
+## 10. Decisions (owner, 2026-12-09)
 
-1. **App name**: is "Sổ Nhà" fine? It appears in the logo, titles and the install prompt.
-2. **Income colour**: blue for income and vermilion for expense is deliberate (colour-blind safe). If you want the usual green for income, I would keep the sign and icon and accept a weaker colour-blind result; say so if you want to see it.
-3. **Expense amounts in plain ink in lists** (colour only in the summary, charts and add screen): keep, or colour every expense?
-4. **Charts**: the roadmap says Chart.js, the prototype draws inline SVG. SVG follows CSS variables for free and is easier to make accessible; Chart.js draws to canvas, so colours must be re-read from the computed style on every theme change. I would build 3 small SVG components unless you want the library for its animation.
-5. **Hồng and Cam presets** sit close to the expense vermilion. The accent is used for buttons and the vermilion for amounts, so there is no ambiguity in use, but they look related. Keep, or move both presets further from red?
-6. **Where the theme is stored**: this device only, or per person (synced, so a new phone picks it up)? Should the two of you be able to have different themes on the same household? The prototype assumes per person.
-7. **Splash in dark mode**: the manifest `background_color` is static, so dark-mode users see a light splash. Accept, or use a neutral mid colour?
-8. **Add screen**: do you want a "Lưu và thêm tiếp" shortcut (second button or long-press on Lưu) for entering several items in a row? Not in the prototype.
-9. **Month swipe on home**: a horizontal swipe between months is a common shortcut. I left it out because a swipe must never be the only way and it would collide with Android's edge back gesture. Add it as an extra?
-10. **Daily total** shows the day's net (`−450.000 ₫`). Alternatives: expense only, or both.
-11. **Budget scope**: a monthly limit per category only (as in the roadmap). Do you also want a household total limit? The prototype shows a derived total, not an editable one.
-12. **Install hints**: show the banner automatically from the second visit, or only from Cài đặt?
-13. **Compact amounts** (`1,5tr`) on small phones in the list? The charts already use them.
-14. **Category set**: confirm the default Vietnamese categories (13 visible expense categories plus one hidden example ("Du lịch"), and 5 income categories, including "Cà phê" and "Con cái").
+The design was approved by the owner. The prototype under `design/prototype` is a reference for look and
+flow; where a decision below differs from the prototype, **the decision wins** and the real app follows it.
+
+| # | Question | Decision | Decided by |
+| - | -------- | -------- | ---------- |
+| 1 | App name | **Sổ Nhà** | Owner |
+| 2 | Income colour | Blue for income, vermilion for expense (as designed) | Owner |
+| 3 | Expense amounts in lists | Plain ink; colour only in summary, charts and the add screen | Owner |
+| 4 | Charts | **Hand-built inline SVG components** (no Chart.js); they follow the theme CSS variables | Owner |
+| 5 | Hồng and Cam vs expense vermilion | Keep both presets; the accent is for buttons, vermilion for amounts | Default |
+| 6 | Where the theme is stored | **Per person, synced** in the user's profile, cached in localStorage so the first paint has no flash; the two of you may use different themes | Default |
+| 7 | Dark-mode splash | Accept a light splash; manifest `background_color` is the default preset's light surface | Default |
+| 8 | "Lưu và thêm tiếp" | Yes, as a setting in Cài đặt, "Sau khi lưu": *Quay lại* (default) or *Nhập tiếp* (stays on the add screen, keeps the category and date) | Default |
+| 9 | Month swipe on home | Not in v1 (conflicts with Android's edge back gesture; arrows and the picker stay) | Default |
+| 10 | Daily total | **Both**: net and expense, e.g. `Chi 510.000 ₫ · Ròng −510.000 ₫`. The prototype shows net only | Owner |
+| 11 | Budget scope | **Per category and a household total limit** (editable). The prototype shows a derived total only | Owner |
+| 12 | Install hint | Banner from the second visit, dismissible, and always available in Cài đặt | Default |
+| 13 | Compact amounts (`1,5tr`) | Full amounts by default; fall back to compact only when the text would not fit | Default |
+| 14 | Default categories | As in the prototype: 13 visible expense categories (plus the hidden "Du lịch" example) and 5 income categories | Default |
