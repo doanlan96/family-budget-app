@@ -65,6 +65,9 @@ function createTx(tx: AnyTx): BackendTx {
     put: async (table, rec) => {
       await tx.objectStore(table).put(rec)
     },
+    delete: async (table, id) => {
+      await tx.objectStore(table).delete(id)
+    },
     getMeta: async (key) => (await tx.objectStore(META_STORE).get(key)) as string | undefined,
     setMeta: async (key, value) => {
       await tx.objectStore(META_STORE).put(value, key)

@@ -23,6 +23,25 @@ async function mountAt(path: string): Promise<VueWrapper> {
 
 const screens = routes.filter((r) => r.name !== undefined)
 
+/** Screens that are built: only the ones still showing "Sắp có" are checked for it. */
+const BUILT_SCREENS = new Set([
+  'settings',
+  'theme',
+  'month',
+  'add',
+  'transaction',
+  'transaction-edit',
+  'categories',
+  'category-new',
+  'category-edit',
+  'budget',
+  'reports',
+  'recurring',
+  'recurring-new',
+  'recurring-edit',
+])
+const MONTH_HEADING = /^Tháng \d{1,2}, \d{4}$/
+
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('matchMedia', () => fakeQuery)
@@ -63,10 +82,12 @@ describe('app shell', () => {
     it(`route ${String(route.name)} (${route.path}) resolves and renders its heading`, async () => {
       const wrapper = await mountAt(route.path)
       const title = route.meta?.title
-      expect(wrapper.get('main h1').text()).toBe(title)
+      // Tháng titles itself with the month on show ("Tháng 12, 2026")
+      if (route.name === 'month') expect(wrapper.get('main h1').text()).toMatch(MONTH_HEADING)
+      else expect(wrapper.get('main h1').text()).toBe(title)
       const hasTab = route.meta?.tab !== undefined
       expect(wrapper.find('.tabbar').exists()).toBe(hasTab)
-      if (route.name === 'settings' || route.name === 'theme') return
+      if (BUILT_SCREENS.has(String(route.name))) return
       expect(wrapper.text()).toContain('Sắp có')
     })
   }
@@ -90,7 +111,7 @@ describe('app shell', () => {
 
   it('redirects unknown paths to the month screen', async () => {
     const wrapper = await mountAt('/does-not-exist')
-    expect(wrapper.get('main h1').text()).toBe('Tháng')
+    expect(wrapper.get('main h1').text()).toMatch(MONTH_HEADING)
   })
 
   it('updates the document title per route', async () => {

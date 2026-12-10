@@ -731,6 +731,75 @@ describe.each(implementations)('$name contract', ({ create }) => {
     })
   })
 
+  describe('sync additions: discardLocal and remapCategory', () => {
+    it('discardLocal hard-deletes the row, is silent for the sync flag and emits a remote event', async () => {
+      const { repo } = await create()
+      const cat = await seedFood(repo)
+      const tx = await repo.createTransaction(makeTransaction(cat.id))
+      const events = record(repo)
+      await repo.discardLocal('transactions', tx.id)
+      expect(await repo.getTransaction(tx.id)).toBeNull()
+      expect(
+        await repo.listTransactions(
+          { from: '2026-01-01', to: '2026-12-31' },
+          { includeDeleted: true },
+        ),
+      ).toEqual([])
+      expect((await repo.pendingChanges()).some((p) => p.row.id === tx.id)).toBe(false)
+      expect(events).toEqual([{ table: 'transactions', ids: [tx.id], origin: 'remote' }])
+    })
+
+    it('discardLocal frees the (rule, date) slot and ignores an unknown id', async () => {
+      const { repo } = await create()
+      const cat = await seedFood(repo)
+      const rule = await repo.createRecurringRule(makeRule(cat.id))
+      const input = makeTransaction(cat.id, {
+        recurringRuleId: rule.id,
+        recurringDate: '2026-12-01',
+      })
+      const first = await repo.createRecurringOccurrence(input)
+      expect(first).not.toBeNull()
+      expect(await repo.createRecurringOccurrence(input)).toBeNull()
+      await repo.discardLocal('transactions', first?.id ?? '')
+      await repo.discardLocal('transactions', 'does-not-exist')
+      expect(await repo.createRecurringOccurrence(input)).not.toBeNull()
+    })
+
+    it('remapCategory rewrites transactions, budgets and rules (deleted ones too) and marks them dirty', async () => {
+      const { repo } = await create()
+      const from = await seedFood(repo)
+      const to = await repo.createCategory(makeCategory({ name: 'Server', sortOrder: 9 }))
+      const live = await repo.createTransaction(makeTransaction(from.id))
+      const gone = await repo.createTransaction(makeTransaction(from.id, { note: 'x' }))
+      await repo.remove('transactions', gone.id)
+      const budget = await repo.createBudget(makeBudget(from.id))
+      const rule = await repo.createRecurringRule(makeRule(from.id))
+      const other = await repo.createCategory(makeCategory({ name: 'Other', sortOrder: 10 }))
+      const untouched = await repo.createTransaction(makeTransaction(other.id))
+      for (const row of await repo.pendingChanges()) {
+        await repo.markPushed(row.table, row.row.id, row.row.updatedAt)
+      }
+      await repo.remapCategory(from.id, to.id)
+      const pending = (await repo.pendingChanges()).map((p) => p.row.id).sort()
+      expect(pending).toEqual([live.id, gone.id, budget.id, rule.id].sort())
+      expect((await repo.getTransaction(live.id))?.categoryId).toBe(to.id)
+      expect((await repo.getTransaction(untouched.id))?.categoryId).toBe(other.id)
+      expect((await repo.listBudgets())[0]?.categoryId).toBe(to.id)
+      expect((await repo.listRecurringRules())[0]?.categoryId).toBe(to.id)
+      const all = await repo.listTransactions(
+        { from: '2026-01-01', to: '2026-12-31' },
+        { includeDeleted: true },
+      )
+      expect(all.find((r) => r.id === gone.id)?.categoryId).toBe(to.id)
+      // Idempotent: nothing left to rewrite.
+      for (const row of await repo.pendingChanges()) {
+        await repo.markPushed(row.table, row.row.id, row.row.updatedAt)
+      }
+      await repo.remapCategory(from.id, to.id)
+      expect(await repo.pendingChanges()).toEqual([])
+    })
+  })
+
   describe('first-run seeding', () => {
     const seeds = [
       makeCategory({ name: 'A', sortOrder: 1 }),

@@ -438,7 +438,39 @@ export class LedgerCore implements LedgerStorage {
     })
   }
 
+  discardLocal(table: TableName, id: Uuid): Promise<void> {
+    return this.write(async (ctx) => {
+      if ((await ctx.tx.get(table, id)) === undefined) return
+      await ctx.tx.delete(table, id)
+      ctx.events.push({ table, ids: [id], origin: 'remote' })
+    })
+  }
+
+  remapCategory(fromId: Uuid, toId: Uuid): Promise<void> {
+    return this.write(async (ctx) => {
+      if (fromId === toId) return
+      await this.remapIn(ctx, 'transactions', fromId, toId)
+      await this.remapIn(ctx, 'budgets', fromId, toId)
+      await this.remapIn(ctx, 'recurring_rules', fromId, toId)
+    })
+  }
+
   // ------------------------------------------------------------- internals
+
+  private async remapIn(
+    ctx: WriteContext,
+    table: 'transactions' | 'budgets' | 'recurring_rules',
+    fromId: Uuid,
+    toId: Uuid,
+  ): Promise<void> {
+    const ids: Uuid[] = []
+    for (const rec of await ctx.tx.getAll(table)) {
+      if (rec.categoryId !== fromId) continue
+      await ctx.tx.put(table, { ...rec, categoryId: toId, updatedAt: ctx.stamp(), _dirty: 1 })
+      ids.push(rec.id)
+    }
+    if (ids.length > 0) ctx.events.push({ table, ids, origin: 'local' })
+  }
 
   /** Called after a commit with the events it produced. Subclasses may relay them (other tabs). */
   protected afterCommit(_events: ChangeEvent[]): void {}

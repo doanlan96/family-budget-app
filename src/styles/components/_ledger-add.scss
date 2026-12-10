@@ -1,0 +1,438 @@
+// Thêm / Sửa giao dịch: amount, note, category grid, date chips and the key pad.
+
+.screen--add {
+  background: var(--bg);
+}
+
+.add-head {
+  gap: var(--s-2);
+
+  .seg {
+    width: min(100%, 220px);
+    justify-self: center;
+  }
+
+  &__side {
+    justify-self: end;
+    padding-right: var(--s-2);
+  }
+}
+
+.add-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--s-4);
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &--message {
+    justify-content: center;
+  }
+}
+
+.add-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--s-4) 0 var(--s-2);
+  color: var(--expense);
+  transition: color var(--dur) var(--ease-inout);
+
+  &.is-empty {
+    opacity: 0.55;
+  }
+
+  &.is-empty &__sign {
+    opacity: 0;
+  }
+
+  &__sign {
+    font-size: var(--fs-title1);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__num {
+    font-size: var(--fs-amount);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  &__cur {
+    font-size: var(--fs-title2);
+    font-weight: var(--fw-medium);
+  }
+
+  &.is-long &__num {
+    font-size: 2.5rem;
+  }
+
+  &.is-xlong &__num {
+    font-size: 2rem;
+  }
+
+  &.is-xxlong &__num {
+    font-size: 1.75rem;
+  }
+}
+
+.is-income .add-amount {
+  color: var(--income);
+}
+
+.add-problem,
+.add-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-medium);
+
+  .icon {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+  }
+}
+
+.add-problem {
+  justify-content: center;
+  color: var(--danger);
+}
+
+.add-warn {
+  margin-top: var(--s-2);
+  color: var(--warning-text);
+}
+
+.add-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--hit);
+  padding: 0 var(--s-4);
+  margin-bottom: var(--s-3);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+  color: var(--text-2);
+
+  &:focus-within {
+    box-shadow: inset 0 0 0 2px var(--accent-text);
+  }
+
+  &.is-near-limit {
+    box-shadow: inset 0 0 0 1.5px var(--warning);
+  }
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font-size: var(--fs-body);
+    color: var(--text);
+    outline: none;
+    min-height: 44px;
+
+    &::placeholder {
+      color: var(--text-3);
+    }
+  }
+
+  &__count {
+    flex: none;
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-semibold);
+    color: var(--warning-text);
+  }
+}
+
+.add-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  padding: var(--s-1) var(--s-1) var(--s-2);
+
+  &__hint {
+    font-weight: var(--fw-regular);
+    color: var(--text-3);
+  }
+}
+
+// category grid: the radios and the "Tất cả" button share one 4-column grid
+.catgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-1);
+
+  &__radios {
+    display: contents;
+  }
+
+  &--skeleton {
+    gap: var(--s-2);
+  }
+}
+
+.catcell {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 76px;
+  padding: var(--s-2) 2px;
+  border-radius: var(--r-md);
+  text-align: center;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+
+  &__name {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.is-on {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 2px var(--accent-text);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__check {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent-text);
+    color: var(--surface);
+
+    .icon {
+      width: 12px;
+      height: 12px;
+      stroke-width: 3;
+    }
+  }
+}
+
+.add-date {
+  padding-bottom: var(--s-3);
+  margin-top: auto;
+  padding-top: var(--s-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.chipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-footnote);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+
+  .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  &.is-on {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    box-shadow: inset 0 0 0 2px var(--accent-text);
+    font-weight: var(--fw-semibold);
+  }
+}
+
+// sheets with grids
+.cat-sheet {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+
+  &__grid {
+    max-height: 56dvh;
+    overflow-y: auto;
+    align-content: start;
+  }
+}
+
+.sheet__grab {
+  display: block;
+  justify-self: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+// key pad: 4 columns, Lưu is the tall key of the right-hand column
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: clamp(48px, 7.2dvh, 60px);
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) calc(var(--s-3) + var(--sab));
+  background: var(--surface-2);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: 1.5rem;
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 0 var(--border);
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+
+  &:active {
+    transform: scale(0.96);
+    background: var(--border);
+  }
+
+  &[data-k='back'] {
+    grid-column: 4;
+    grid-row: 1;
+    background: none;
+    box-shadow: none;
+  }
+
+  &[data-k='000'] {
+    grid-column: 1;
+    grid-row: 4;
+    font-size: 1.25rem;
+  }
+
+  &[data-k='0'] {
+    grid-column: 2 / span 2;
+    grid-row: 4;
+  }
+
+  &--save {
+    grid-column: 4;
+    grid-row: 2 / span 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--fs-callout);
+    font-weight: var(--fw-semibold);
+    box-shadow: none;
+
+    &:active {
+      background: var(--accent);
+      filter: brightness(0.92);
+    }
+
+    .icon {
+      width: 28px;
+      height: 28px;
+      stroke-width: 2.25;
+    }
+
+    &[aria-disabled='true'] {
+      background: var(--border);
+      color: var(--text-3);
+    }
+
+    &.is-busy {
+      background: var(--accent);
+      color: var(--on-accent);
+      opacity: 0.8;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key:active {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .key {
+    border: 1px solid ButtonText;
+  }
+}
+
+// short phones (small Android, iPhone SE class): trade labels for room so the date chips stay
+// above the key pad without scrolling
+@media (max-height: 800px) {
+  .add-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    padding: 0;
+  }
+
+  .add-amount {
+    padding-top: var(--s-1);
+
+    &__num {
+      font-size: 2.5rem;
+    }
+
+    &.is-xlong &__num {
+      font-size: 2rem;
+    }
+
+    &.is-xxlong &__num {
+      font-size: 1.75rem;
+    }
+  }
+
+  .catcell {
+    min-height: 68px;
+  }
+
+  .add-date {
+    padding-bottom: var(--s-2);
+  }
+
+  .keypad {
+    grid-auto-rows: clamp(48px, 6.6dvh, 56px);
+  }
+}

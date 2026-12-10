@@ -22,6 +22,10 @@ function createTables(): Tables {
   }
 }
 
+function deleteKey(table: TableName, id: Uuid): string {
+  return `${table}:${id}`
+}
+
 /** Copies on the way in and out so callers can never mutate stored records. */
 function copy<R extends object>(rec: R): R {
   return { ...rec }
@@ -34,15 +38,19 @@ class MemoryBackend implements Backend {
   async run<R>(mode: 'read' | 'write', work: (tx: BackendTx) => Promise<R>): Promise<R> {
     const staged = createTables()
     const stagedMeta = new Map<string, string>()
-    const result = await work(this.createTx(staged, stagedMeta))
-    if (mode === 'write') this.commit(staged, stagedMeta)
+    const stagedDeletes = new Set<string>()
+    const result = await work(this.createTx(staged, stagedMeta, stagedDeletes))
+    if (mode === 'write') this.commit(staged, stagedMeta, stagedDeletes)
     return result
   }
 
   close(): void {}
 
-  private commit(staged: Tables, stagedMeta: Map<string, string>): void {
+  private commit(staged: Tables, stagedMeta: Map<string, string>, deletes: Set<string>): void {
     for (const table of TABLES) {
+      for (const id of this.tables[table].keys()) {
+        if (deletes.has(deleteKey(table, id))) this.tables[table].delete(id)
+      }
       for (const [id, rec] of staged[table]) {
         // Table-wise assignment keeps the per-table record type.
         ;(this.tables[table] as Map<Uuid, typeof rec>).set(id, rec)
@@ -51,14 +59,20 @@ class MemoryBackend implements Backend {
     for (const [key, value] of stagedMeta) this.meta.set(key, value)
   }
 
-  private createTx(staged: Tables, stagedMeta: Map<string, string>): BackendTx {
+  private createTx(
+    staged: Tables,
+    stagedMeta: Map<string, string>,
+    deletes: Set<string>,
+  ): BackendTx {
     const merged = <T extends TableName>(table: T): Rec<T>[] => {
       const view = new Map<Uuid, Rec<T>>(this.tables[table] as TableMap<T>)
       for (const [id, rec] of staged[table] as TableMap<T>) view.set(id, rec)
+      for (const id of [...view.keys()]) if (deletes.has(deleteKey(table, id))) view.delete(id)
       return [...view.values()]
     }
     return {
       get: async (table, id) => {
+        if (deletes.has(deleteKey(table, id))) return undefined
         const rec = (staged[table].get(id) ?? this.tables[table].get(id)) as
           | Rec<typeof table>
           | undefined
@@ -83,7 +97,12 @@ class MemoryBackend implements Backend {
         return out
       },
       put: async (table, rec) => {
+        deletes.delete(deleteKey(table, rec.id))
         ;(staged[table] as Map<Uuid, typeof rec>).set(rec.id, copy(rec))
+      },
+      delete: async (table, id) => {
+        staged[table].delete(id)
+        deletes.add(deleteKey(table, id))
       },
       getMeta: async (key) => stagedMeta.get(key) ?? this.meta.get(key),
       setMeta: async (key, value) => {

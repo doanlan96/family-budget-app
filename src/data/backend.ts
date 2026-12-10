@@ -29,6 +29,8 @@ export interface BackendTx {
   findOccurrence(ruleId: Uuid, date: IsoDate): Promise<Rec<'transactions'> | undefined>
   dirty(): Promise<DirtyRec[]>
   put<T extends TableName>(table: T, rec: Rec<T>): Promise<void>
+  /** Hard delete. Only the sync engine uses it (discarding a local duplicate). No-op when absent. */
+  delete(table: TableName, id: Uuid): Promise<void>
   getMeta(key: string): Promise<string | undefined>
   setMeta(key: string, value: string): Promise<void>
 }

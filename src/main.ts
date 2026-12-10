@@ -4,6 +4,7 @@ import App from './App.vue'
 import { useInstallPrompt } from './composables/useInstallPrompt'
 import { createAppRouter } from './router'
 import { useLedgerStore } from './stores/ledger'
+import { startRecurring } from './stores/startRecurring'
 import { useThemeStore } from './theme/store'
 import './styles/main.scss'
 
@@ -23,3 +24,6 @@ app.mount('#app')
 useLedgerStore()
   .init()
   .catch(() => undefined)
+
+// Generate due recurring transactions once the ledger is open, and whenever the app returns.
+startRecurring()

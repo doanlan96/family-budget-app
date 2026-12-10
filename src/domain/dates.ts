@@ -146,3 +146,10 @@ export function formatMonthLabel(ym: YearMonth): string {
   const { year, month } = parseYearMonth(ym)
   return `Tháng ${month}, ${year}`
 }
+
+/** `Thứ Tư, 9 tháng 12, 2026`: always spelled out with the year, never `Hôm nay`. */
+export function formatFullDate(date: IsoDate): string {
+  const parts = parseIsoDate(date)
+  if (!parts) return date
+  return `${WEEKDAY_LABELS[weekdayOf(date)]}, ${parts.day} tháng ${parts.month}, ${parts.year}`
+}

@@ -205,6 +205,19 @@ export const useLedgerStore = defineStore('ledger', () => {
     error.value = null
   }
 
+  /**
+   * Read access for stores that need more than the selected month (reports, recurring runs).
+   * Throws `not_ready` before `init()`. Additive: nothing in this file depends on it.
+   */
+  function getRepository(): LedgerStorage {
+    return requireRepo()
+  }
+
+  /** The clock `init()` was given (the system clock by default). */
+  function getClock(): Clock {
+    return clock
+  }
+
   async function setMonth(next: YearMonth): Promise<void> {
     if (!isYearMonth(next)) throw new DataError('invalid_date')
     if (next === month.value) return
@@ -409,6 +422,8 @@ export const useLedgerStore = defineStore('ledger', () => {
     init,
     dispose,
     clearError,
+    getRepository,
+    getClock,
     setMonth,
     shiftMonth,
     addTransaction,
