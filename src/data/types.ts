@@ -200,6 +200,16 @@ export interface SyncPort {
    */
   discardLocal(table: TableName, id: Uuid): Promise<void>
   /**
+   * Phase 6 (additive). Like `discardLocal` followed by `applyRemote` of the server's row, but in
+   * ONE transaction and only while the local row is still as `snapshot` saw it. Resolves `false`
+   * and changes nothing when the row was edited or deleted since.
+   */
+  replaceUnchanged<T extends TableName>(
+    table: T,
+    snapshot: { id: Uuid; updatedAt: IsoTimestamp },
+    row: RowOf[T],
+  ): Promise<boolean>
+  /**
    * Phase 2 (additive). Points every transaction, budget and recurring rule (soft-deleted ones
    * included) that references category `fromId` at `toId`, marks them dirty and bumps their
    * `updatedAt`, in one atomic write. Idempotent: a second call finds nothing to rewrite. The

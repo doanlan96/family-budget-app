@@ -27,6 +27,11 @@
   }
 }
 
+// Without a tab bar under it, the end of a list must clear the home indicator.
+.app:not(.has-tabbar) .scroll {
+  padding-bottom: calc(var(--s-6) + var(--sab));
+}
+
 .bigtitle {
   display: flex;
   align-items: baseline;

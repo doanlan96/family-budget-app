@@ -358,7 +358,7 @@
     outline: 0;
     background: none;
     text-align: right;
-    font-size: var(--fs-title3);
+    font-size: max(16px, var(--fs-title3));
     font-weight: var(--fw-bold);
   }
 

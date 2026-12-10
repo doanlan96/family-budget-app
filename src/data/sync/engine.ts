@@ -408,7 +408,7 @@ export class SyncEngine {
     await store.markPushed(table, row.id, row.updatedAt)
   }
 
-  /** 'discarded': the server's row replaced ours locally, nothing of ours was sent. */
+  /** 'discarded': nothing of ours was sent, so there is nothing to mark as pushed. */
   private async upsertRow(change: PendingChange): Promise<'pushed' | 'discarded'> {
     const { remote, scope } = this.opts
     const { table, row, isRestore, isUntouchedOccurrence = false } = change
@@ -430,7 +430,8 @@ export class SyncEngine {
 
   /**
    * Another phone may have generated the same (rule, date) first, under the same id. If ours was
-   * never touched, the server's row replaces it; a local edit or delete is pushed like any other.
+   * never touched, the server's row replaces it; a local edit or delete is pushed like any other,
+   * including one made while this push was running (the row stays dirty for the next cycle).
    */
   private async pushOccurrence(
     row: RowUpdate<'transactions'>,
@@ -448,8 +449,7 @@ export class SyncEngine {
       if (await remote.pushUpdate(scope, 'transactions', row)) return 'pushed'
       throw new RemoteErrorClass('retryable', 'unknown')
     }
-    await store.discardLocal('transactions', row.id)
-    await store.applyRemote('transactions', [existing])
+    if (!(await store.replaceUnchanged('transactions', row, existing))) return 'discarded'
     this.known.add(keyOf('transactions', existing.id))
     return 'discarded'
   }

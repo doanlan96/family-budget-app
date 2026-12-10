@@ -30,6 +30,17 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // The Supabase client is a third of the first download and rarely changes: its own file
+        // keeps it cached across app updates. Still loaded at startup, and precached like the rest.
+        codeSplitting: {
+          groups: [{ name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ }],
+        },
+      },
+    },
+  },
   plugins: [
     vue(),
     stripVantIconFont(),
@@ -45,6 +56,8 @@ export default defineConfig({
       manifest,
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        // iOS reads its launch image when the app is added to the Home Screen: no need to precache.
+        globIgnores: ['apple-splash-*.png'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

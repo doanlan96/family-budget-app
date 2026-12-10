@@ -1,5 +1,5 @@
 /** What happens when the two phones (or their clocks) disagree. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { makeRule, makeTransaction } from '../../test/ledgerFixtures'
 import {
   createCouple,
@@ -179,6 +179,26 @@ describe('the same recurring occurrence on two phones', () => {
     await b.engine?.syncNow()
     expect(serverRow(world, a).deletedAt).not.toBeNull()
     expect((await rowOn(b, id)).deletedAt).not.toBeNull()
+  })
+
+  it.each([
+    ['edit', (phone: Phone, id: string) => phone.repo.updateTransaction(id, { amountVnd: 4321 })],
+    ['delete', (phone: Phone, id: string) => phone.repo.remove('transactions', id)],
+  ])('an %s made while the untouched copy is being pushed is not lost', async (kind, change) => {
+    const { world, a, b, id } = await generatedTwice()
+    await a.engine?.syncNow()
+    const fetchOccurrence = b.remote.fetchOccurrence.bind(b.remote)
+    vi.spyOn(b.remote, 'fetchOccurrence').mockImplementationOnce(async (...args) => {
+      // After the engine read its pending rows, before it discards the local copy.
+      await change(b, id)
+      return fetchOccurrence(...args)
+    })
+    await syncBoth(b, b, a)
+    const row = serverRow(world, a)
+    if (kind === 'edit') expect(row.amountVnd).toBe(4321)
+    else expect(row.deletedAt).not.toBeNull()
+    expect((await rowOn(a, id)).deletedAt).toBe(row.deletedAt)
+    expect(await b.repo.pendingChanges()).toEqual([])
   })
 
   it('an edit on one phone does not revive a delete from the other', async () => {

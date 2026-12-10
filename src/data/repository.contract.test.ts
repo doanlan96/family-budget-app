@@ -819,6 +819,24 @@ describe.each(implementations)('$name contract', ({ create }) => {
       expect(await repo.createRecurringOccurrence(input)).not.toBeNull()
     })
 
+    it('replaceUnchanged swaps in the server row only while the local one is untouched', async () => {
+      const { repo } = await create()
+      const cat = await seedFood(repo)
+      const tx = await repo.createTransaction(makeTransaction(cat.id))
+      const server = { ...tx, note: 'server', updatedAt: '2026-12-09T10:00:00.000Z' }
+
+      const edited = await repo.updateTransaction(tx.id, { note: 'sửa' })
+      const events = record(repo)
+      expect(await repo.replaceUnchanged('transactions', tx, server)).toBe(false)
+      expect((await repo.getTransaction(tx.id))?.note).toBe('sửa')
+      expect(events).toEqual([])
+
+      expect(await repo.replaceUnchanged('transactions', edited, server)).toBe(true)
+      expect((await repo.getTransaction(tx.id))?.note).toBe('server')
+      expect((await repo.pendingChanges()).some((p) => p.row.id === tx.id)).toBe(false)
+      expect(events).toEqual([{ table: 'transactions', ids: [tx.id], origin: 'remote' }])
+    })
+
     it('remapCategory rewrites transactions, budgets and rules (deleted ones too) and marks them dirty', async () => {
       const { repo } = await create()
       const from = await seedFood(repo)

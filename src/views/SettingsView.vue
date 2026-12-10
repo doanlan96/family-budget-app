@@ -9,6 +9,7 @@ import StorageWarning from '@/components/ledger/StorageWarning.vue'
 import ToastHost from '@/components/ledger/ToastHost.vue'
 import ScreenLayout from '@/components/ScreenLayout.vue'
 import SegmentedControl, { type SegmentOption } from '@/components/SegmentedControl.vue'
+import DataSection from '@/components/settings/DataSection.vue'
 import { INSTALLED_HINT, installCopy, NATIVE_HINT } from '@/composables/installCopy'
 import { useInstallPrompt } from '@/composables/useInstallPrompt'
 import { type AfterSave, usePreferencesStore } from '@/stores/preferences'
@@ -92,7 +93,8 @@ async function onInstall(): Promise<void> {
       </div>
     </div>
 
-    <!-- data-section -->
+    <DataSection />
+
     <h2 class="section-title">Ứng dụng</h2>
     <div class="card cells">
       <div v-if="install.isInstalled.value" class="cell">

@@ -48,6 +48,13 @@ button {
   text-align: inherit;
 }
 
+// Never under 16px: iOS Safari zooms the page when a smaller field gets focus.
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
+
 a {
   color: inherit;
   text-decoration: none;

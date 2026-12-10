@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeRule } from '@/test/ledgerFixtures'
 import { categoryNamed, type Harness, mountApp } from './recurringTestKit'
 
@@ -105,7 +105,7 @@ describe('RecurringEditView (new)', () => {
     const rows = await h.repo.listTransactions({ from: '2026-12-01', to: '2026-12-31' })
     expect(rows).toHaveLength(1)
     expect(rows[0]?.recurringDate).toBe('2026-12-09')
-    expect(h.router.currentRoute.value.path).toBe('/recurring')
+    await vi.waitFor(() => expect(h.router.currentRoute.value.path).toBe('/recurring'))
   })
 
   it('confirms how many transactions a past start creates, and can be cancelled', async () => {
@@ -130,7 +130,7 @@ describe('RecurringEditView (new)', () => {
     expect(h.ledger.rules).toHaveLength(1)
     const rows = await h.repo.listTransactions({ from: '2026-10-01', to: '2026-12-31' })
     expect(rows.map((r) => r.occurredOn).sort()).toEqual(['2026-10-05', '2026-11-05', '2026-12-05'])
-    expect(h.router.currentRoute.value.path).toBe('/recurring')
+    await vi.waitFor(() => expect(h.router.currentRoute.value.path).toBe('/recurring'))
   })
 
   it('moves to a category of the other kind when the kind is switched', async () => {
@@ -273,7 +273,7 @@ describe('RecurringEditView (edit)', () => {
     expect(h.ledger.rules.find((r) => r.id === id)).toBeUndefined()
     const rows = await h.repo.listTransactions({ from: '2026-12-01', to: '2026-12-31' })
     expect(rows).toHaveLength(1)
-    expect(h.router.currentRoute.value.path).toBe('/recurring')
+    await vi.waitFor(() => expect(h.router.currentRoute.value.path).toBe('/recurring'))
   })
 
   it('shows a message for an unknown rule id', async () => {

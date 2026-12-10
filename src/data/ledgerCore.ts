@@ -418,15 +418,7 @@ export class LedgerCore implements LedgerStorage {
     return this.write(async (ctx) => {
       const applied: Uuid[] = []
       for (const row of rows) {
-        assertRemoteRow(row)
-        const existing = await ctx.tx.get(table, row.id)
-        // Server stamps and phone clocks are not comparable: an older stamp still wins here.
-        const isKept =
-          existing !== undefined &&
-          (existing._dirty === 1 || compareTimestamps(existing.updatedAt, row.updatedAt) === 0)
-        if (isKept) continue
-        await ctx.tx.put(table, toRec<T>(row, 0))
-        applied.push(row.id)
+        if (await this.applyIn(ctx, table, row)) applied.push(row.id)
       }
       // Nothing applied (all kept) means nothing changed: no event, no needless refresh.
       if (applied.length > 0) ctx.events.push({ table, ids: applied, origin: 'remote' })
@@ -464,6 +456,24 @@ export class LedgerCore implements LedgerStorage {
     })
   }
 
+  replaceUnchanged<T extends TableName>(
+    table: T,
+    snapshot: { id: Uuid; updatedAt: IsoTimestamp },
+    row: RowOf[T],
+  ): Promise<boolean> {
+    return this.write(async (ctx) => {
+      const current = await ctx.tx.get(table, snapshot.id)
+      // Every local write bumps `updatedAt`, so a different stamp means an edit or a delete.
+      if (current && compareTimestamps(current.updatedAt, snapshot.updatedAt) !== 0) return false
+      if (current) await ctx.tx.delete(table, snapshot.id)
+      const isApplied = await this.applyIn(ctx, table, row)
+      const ids = new Set<Uuid>(current ? [snapshot.id] : [])
+      if (isApplied) ids.add(row.id)
+      if (ids.size > 0) ctx.events.push({ table, ids: [...ids], origin: 'remote' })
+      return true
+    })
+  }
+
   remapCategory(fromId: Uuid, toId: Uuid): Promise<void> {
     return this.write(async (ctx) => {
       if (fromId === toId) return
@@ -474,6 +484,23 @@ export class LedgerCore implements LedgerStorage {
   }
 
   // ------------------------------------------------------------- internals
+
+  /** Writes a server row unless the local one is dirty or already at that instant. */
+  private async applyIn<T extends TableName>(
+    ctx: WriteContext,
+    table: T,
+    row: RowOf[T],
+  ): Promise<boolean> {
+    assertRemoteRow(row)
+    const existing = await ctx.tx.get(table, row.id)
+    // Server stamps and phone clocks are not comparable: an older stamp still wins here.
+    const isKept =
+      existing !== undefined &&
+      (existing._dirty === 1 || compareTimestamps(existing.updatedAt, row.updatedAt) === 0)
+    if (isKept) return false
+    await ctx.tx.put(table, toRec<T>(row, 0))
+    return true
+  }
 
   private async remapIn(
     ctx: WriteContext,

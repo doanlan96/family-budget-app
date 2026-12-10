@@ -5,6 +5,7 @@ import HouseholdAvatars from '@/components/account/HouseholdAvatars.vue'
 import SyncBanner from '@/components/account/SyncBanner.vue'
 import SyncStatusIcon from '@/components/account/SyncStatusIcon.vue'
 import BudgetAlertBanner from '@/components/budget/BudgetAlertBanner.vue'
+import InstallBanner from '@/components/InstallBanner.vue'
 import DayGroup from '@/components/ledger/DayGroup.vue'
 import EmptyState from '@/components/ledger/EmptyState.vue'
 import { describeError } from '@/components/ledger/errors'
@@ -78,6 +79,7 @@ function retry(): void {
       </header>
 
       <StorageWarning />
+      <InstallBanner />
 
       <div v-if="ledger.ready && ledger.error" class="ledger-alert" role="alert">
         <AppIcon name="alert" />
