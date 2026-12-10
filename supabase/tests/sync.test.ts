@@ -89,6 +89,27 @@ describe('push semantics (documented in DATABASE.md)', () => {
       expect(again).toEqual([])
     }))
 
+  // Both phones derive the same id for one occurrence, so the second insert clashes on the primary
+  // key as well as on (rule, date). Naming (rule, date) as the arbiter must still do nothing.
+  it('the spouse inserting the same occurrence, same id, does nothing', () =>
+    isolated(db, async (c) => {
+      const { hh, cat } = await couple(c)
+      const rule = await newId(c)
+      await c.asUser(USER_A, (q) =>
+        q(
+          `insert into public.recurring_rules (id, household_id, kind, amount_vnd, category_id, frequency, start_on, created_by)
+           values ($1, $2, 'expense', 1000, $3, 'monthly', '2026-01-01', $4)`,
+          [rule, hh, cat, USER_A],
+        ),
+      )
+      const id = await newId(c)
+      const sql = `insert into public.transactions (id, household_id, kind, amount_vnd, category_id, occurred_on, created_by, recurring_rule_id, recurring_date)
+         values ($1, $2, 'expense', 1000, $3, '2026-12-01', $4, $5, '2026-12-01')
+         on conflict (recurring_rule_id, recurring_date) do nothing returning id`
+      expect(await c.asUser(USER_A, (q) => q(sql, [id, hh, cat, USER_A, rule]))).toHaveLength(1)
+      expect(await c.asUser(USER_B, (q) => q(sql, [id, hh, cat, USER_B, rule]))).toEqual([])
+    }))
+
   it('recurring_rule_id and recurring_date cannot change after insert', () =>
     isolated(db, async (c) => {
       const { hh, cat } = await couple(c)

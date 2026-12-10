@@ -11,6 +11,7 @@ Files:
 | `supabase/migrations/20261209000100_schema.sql`      | tables, constraints, indexes, triggers            |
 | `supabase/migrations/20261209000200_rls.sql`         | grants and Row Level Security policies            |
 | `supabase/migrations/20261209000300_functions.sql`   | signup trigger and the three RPCs                 |
+| `supabase/migrations/20261209000400_realtime.sql`    | adds the synced tables to the Realtime publication |
 | `supabase/optional/20261209000900_limit_signups.sql` | optional hardening, **not** applied automatically |
 | `supabase/tests/*.test.ts`                           | Vitest + PGlite tests (run by `pnpm test`)        |
 | `src/types/database.ts`                              | hand-written TypeScript types                     |
@@ -89,6 +90,7 @@ The invite code is 20 hex characters (80 random bits), valid 7 days, single use,
 1. `supabase/migrations/20261209000100_schema.sql`
 2. `supabase/migrations/20261209000200_rls.sql`
 3. `supabase/migrations/20261209000300_functions.sql`
+4. `supabase/migrations/20261209000400_realtime.sql`
 
 Do this **before** creating accounts (migration 3 also backfills profiles for any account that already exists).
 Check Table Editor: 8 tables, each showing "RLS enabled".
@@ -133,9 +135,9 @@ register. Fix: delete the stray user (Authentication > Users), or raise the limi
 
 ## What I verified and what I could not
 
-Verified by `supabase/tests` (Vitest + PGlite, a real Postgres engine in WASM; 46 tests):
+Verified by `supabase/tests` (Vitest + PGlite, a real Postgres engine in WASM):
 
-- the three migrations apply cleanly to a stand-in for Supabase (roles `anon`/`authenticated`/`service_role`, `auth.users`,
+- the migrations apply cleanly to a stand-in for Supabase (roles `anon`/`authenticated`/`service_role`, `auth.users`,
   `auth.uid()` reading `request.jwt.claims` / `request.jwt.claim.sub`, Supabase's default grants);
 - RLS **is enforced** in PGlite: requests run as `SET LOCAL ROLE authenticated|anon` with JWT claims, the same way PostgREST
   does, and a non-superuser role is subject to policies (I confirmed a row filter works before relying on it, and I
@@ -217,6 +219,8 @@ string from Project Settings > Database).
   transaction can in theory commit a slightly older stamp than one you already pulled; overlapping the cursor by a few
   seconds and de-duplicating by `id` is the safe pattern.
 - Push, new rows: `insert` with your own UUID and your own `created_by`.
+- Push, existing rows: leave `deleted_at` out unless deleting or undoing a delete, so an old edit cannot revive a row
+  (DATA-LAYER.md "Conflicts").
 - Push, existing rows (including the spouse's): use `update` **without** `created_by`, `household_id` or the recurring
   columns (they are immutable). Do **not** use supabase-js `upsert` for them: it sends every column as an INSERT first,
   so the insert check `created_by = auth.uid()` rejects a row authored by the spouse, and if you set `created_by` to

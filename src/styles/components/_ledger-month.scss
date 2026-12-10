@@ -1,0 +1,298 @@
+// Tháng screen: header, month picker, summary card, day groups, transaction rows.
+
+.home-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding: var(--s-2) 0;
+  min-height: 56px;
+
+  &__side {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.monthnav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &__title {
+    font-size: var(--fs-callout);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 8em;
+    min-height: var(--hit);
+    padding: 0 var(--s-2);
+    border-radius: var(--r-full);
+    font-weight: inherit;
+    text-align: center;
+  }
+
+  &__caret {
+    width: 16px;
+    height: 16px;
+    color: var(--text-3);
+  }
+}
+
+// month picker sheet
+.month-picker {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+
+  &__year {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__title {
+    font-size: var(--fs-title3);
+    font-weight: var(--fw-bold);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-2);
+  }
+
+  &__cell {
+    min-height: var(--hit);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    text-align: center;
+    font-weight: var(--fw-medium);
+
+    &.is-now {
+      box-shadow: inset 0 0 0 1.5px var(--border-strong);
+    }
+
+    &.is-on {
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: var(--fw-semibold);
+    }
+  }
+}
+
+// summary card
+.summary {
+  padding: var(--s-5);
+
+  &__label {
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+    font-weight: var(--fw-medium);
+  }
+
+  &__balance {
+    font-size: 2.25rem;
+    line-height: 1.15;
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.02em;
+    margin: var(--s-1) 0 var(--s-4);
+
+    &.is-negative {
+      color: var(--expense);
+    }
+  }
+
+  &__hint {
+    font-size: var(--fs-caption);
+    color: var(--text-2);
+    margin-top: var(--s-2);
+  }
+
+  &__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--border);
+  }
+}
+
+.split {
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--income-soft);
+  box-shadow: inset 0 0 0 1px var(--income);
+  overflow: hidden;
+
+  &__fill {
+    display: block;
+    width: var(--p);
+    height: 100%;
+    background: var(--expense);
+    border-radius: var(--r-full);
+  }
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--fs-footnote);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke-width: 2.25;
+    }
+  }
+
+  &__value {
+    font-size: var(--fs-callout);
+    font-weight: var(--fw-semibold);
+    min-width: 0;
+  }
+
+  &--income &__label .icon,
+  &--income &__value {
+    color: var(--income);
+  }
+
+  &--expense &__label .icon,
+  &--expense &__value {
+    color: var(--expense);
+  }
+}
+
+// day groups
+.day {
+  margin-top: var(--s-2);
+  // long months stay smooth: rows far off screen are not laid out until they are near
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--s-2);
+    row-gap: 0;
+    padding: var(--s-3) var(--s-1) var(--s-2);
+    font-size: var(--fs-footnote);
+  }
+
+  &__label {
+    font-weight: var(--fw-semibold);
+    color: var(--text);
+  }
+
+  &__date {
+    color: var(--text-2);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Chi and Ròng on their own line when the label and date leave no room for them
+  &__figures {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--s-1);
+    margin-left: auto;
+    color: var(--text-2);
+    font-weight: var(--fw-medium);
+  }
+
+  &__fig {
+    white-space: nowrap;
+  }
+}
+
+// transaction rows
+.tx-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s-2) var(--s-4);
+  text-align: left;
+
+  &:active {
+    background: var(--surface-2);
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  &__title {
+    font-weight: var(--fw-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  &__cat {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__flag {
+    flex: none;
+  }
+
+  // the amount takes what it needs up to this share of the row; beyond it, FitAmount goes compact
+  &__amt {
+    flex: 0 1 auto;
+    max-width: 46%;
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-body);
+    text-align: right;
+  }
+}
+
+.month-skeleton .tx-row--skel {
+  min-height: 64px;
+}
+
+@media (hover: hover) {
+  .tx-row:hover {
+    background: var(--surface-2);
+  }
+}
+
+@media (max-width: 359px) {
+  .monthnav__label {
+    min-width: 7em;
+  }
+}

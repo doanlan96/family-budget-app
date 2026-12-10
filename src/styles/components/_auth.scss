@@ -1,0 +1,241 @@
+// Account and sync (phase 2): auth screens, household, invite, sync status.
+
+// ---------------------------------------------------------------- auth screens
+.auth {
+  display: grid;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-bottom: var(--s-6);
+
+  .card,
+  .ledger-alert {
+    margin: 0;
+  }
+
+  &__logo {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--r-lg);
+    background: var(--accent);
+    color: var(--on-accent);
+
+    .icon {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  &__title {
+    margin-top: var(--s-2);
+    font-size: var(--fs-title1);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.02em;
+    line-height: var(--lh-tight);
+  }
+
+  &__sub {
+    margin-bottom: var(--s-3);
+    color: var(--text-2);
+  }
+
+  &__form {
+    display: grid;
+    gap: var(--s-3);
+
+    .btn--block {
+      margin: 0;
+    }
+  }
+
+  &__alt {
+    justify-self: center;
+    padding: var(--s-3);
+    color: var(--accent-text);
+    font-weight: var(--fw-medium);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.account-notice {
+  display: grid;
+  align-content: start;
+
+  &__text {
+    padding: var(--s-4);
+    color: var(--text-2);
+  }
+
+  &__title {
+    margin-bottom: var(--s-1);
+    color: var(--text);
+    font-size: var(--fs-callout);
+  }
+}
+
+// ---------------------------------------------------------------- household
+.avatars {
+  display: inline-flex;
+  flex: none;
+
+  .author + .author {
+    margin-left: -8px;
+  }
+}
+
+.author--lg {
+  width: 40px;
+  height: 40px;
+  font-size: var(--fs-body);
+}
+
+.household-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 76px;
+  margin-bottom: var(--s-3);
+  padding: var(--s-4);
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+}
+
+.household-full {
+  display: flex;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-medium);
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.invite {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+
+  .ledger-alert {
+    margin: 0;
+  }
+
+  &__text {
+    color: var(--text-2);
+    font-size: var(--fs-footnote);
+  }
+
+  &__link {
+    padding: var(--s-3);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    font-size: var(--fs-footnote);
+    overflow-wrap: anywhere;
+    user-select: all;
+    -webkit-user-select: all;
+  }
+
+  // Side by side when both labels fit on one line, stacked when they do not.
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+
+    .btn {
+      flex: 1 1 auto;
+      padding: 0 var(--s-4);
+      white-space: nowrap;
+    }
+  }
+}
+
+.btn--soft {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+// ---------------------------------------------------------------- sync status (Tháng screen)
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &--offline {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+  }
+
+  &--error {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &__badge {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.sync-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-medium);
+
+  .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  &--offline {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+  }
+
+  &--error {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hit);
+    padding: 0 var(--s-2);
+    font-weight: var(--fw-bold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

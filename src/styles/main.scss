@@ -14,4 +14,14 @@
 @use 'components/install';
 @use 'components/toast';
 @use 'components/placeholder';
+@use 'components/charts';
+@use 'components/recurring';
+@use 'components/reports';
+@use 'components/budget';
+@use 'components/ledger-common';
+@use 'components/ledger-month';
+@use 'components/ledger-add';
+@use 'components/ledger-detail';
+@use 'components/ledger-categories';
+@use 'components/auth';
 @use 'a11y';

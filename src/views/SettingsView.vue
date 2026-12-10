@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import AccountSection from '@/components/account/AccountSection.vue'
+import HouseholdCard from '@/components/account/HouseholdCard.vue'
 import InstallSheet from '@/components/InstallSheet.vue'
 import type { IconName } from '@/components/icons'
+import StorageWarning from '@/components/ledger/StorageWarning.vue'
+import ToastHost from '@/components/ledger/ToastHost.vue'
 import ScreenLayout from '@/components/ScreenLayout.vue'
+import SegmentedControl, { type SegmentOption } from '@/components/SegmentedControl.vue'
 import { INSTALLED_HINT, installCopy, NATIVE_HINT } from '@/composables/installCopy'
 import { useInstallPrompt } from '@/composables/useInstallPrompt'
+import { type AfterSave, usePreferencesStore } from '@/stores/preferences'
 import { presetName } from '@/theme/presets'
 import { useThemeStore } from '@/theme/store'
 
@@ -20,6 +26,21 @@ const MANAGE_LINKS: readonly { to: string; icon: IconName; title: string }[] = [
   { to: '/budget', icon: 'target', title: 'Ngân sách' },
   { to: '/recurring', icon: 'repeat', title: 'Giao dịch định kỳ' },
 ]
+
+const prefs = usePreferencesStore()
+const AFTER_SAVE_OPTIONS: readonly SegmentOption<AfterSave>[] = [
+  { value: 'back', label: 'Quay lại' },
+  { value: 'continue', label: 'Nhập tiếp' },
+]
+const afterSave = computed<AfterSave>({
+  get: () => prefs.afterSave,
+  set: (value) => prefs.setAfterSave(value),
+})
+const afterSaveHint = computed(() =>
+  prefs.afterSave === 'continue'
+    ? 'Ở lại màn hình thêm, giữ danh mục và ngày để nhập khoản tiếp theo'
+    : 'Lưu xong quay về danh sách',
+)
 
 const isSheetOpen = ref(false)
 const installHint = computed(() => {
@@ -36,6 +57,8 @@ async function onInstall(): Promise<void> {
 
 <template>
   <ScreenLayout title="Cài đặt">
+    <StorageWarning />
+    <HouseholdCard />
     <h2 class="section-title">Giao diện</h2>
     <div class="card cells">
       <RouterLink to="/settings/theme" class="cell">
@@ -58,6 +81,18 @@ async function onInstall(): Promise<void> {
       </RouterLink>
     </div>
 
+    <h2 class="section-title">Thêm giao dịch</h2>
+    <div class="card cells">
+      <div class="cell cell--stack">
+        <span class="cell__body">
+          <span class="cell__title">Sau khi lưu</span>
+          <span class="cell__sub">{{ afterSaveHint }}</span>
+        </span>
+        <SegmentedControl v-model="afterSave" :options="AFTER_SAVE_OPTIONS" label="Sau khi lưu" />
+      </div>
+    </div>
+
+    <!-- data-section -->
     <h2 class="section-title">Ứng dụng</h2>
     <div class="card cells">
       <div v-if="install.isInstalled.value" class="cell">
@@ -77,6 +112,9 @@ async function onInstall(): Promise<void> {
         <AppIcon name="chevR" class="cell__chev" />
       </button>
     </div>
+
+    <AccountSection />
+    <ToastHost />
 
     <InstallSheet
       v-model:show="isSheetOpen"

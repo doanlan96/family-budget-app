@@ -23,6 +23,32 @@ async function mountAt(path: string): Promise<VueWrapper> {
 
 const screens = routes.filter((r) => r.name !== undefined)
 
+/** Screens that are built: only the ones still showing "Sắp có" are checked for it. */
+const BUILT_SCREENS = new Set([
+  'settings',
+  'theme',
+  'month',
+  'add',
+  'transaction',
+  'transaction-edit',
+  'categories',
+  'category-new',
+  'category-edit',
+  'budget',
+  'reports',
+  'recurring',
+  'recurring-new',
+  'recurring-edit',
+  'household',
+  'login',
+  'signup',
+  'invite',
+  'household-setup',
+])
+/** The sign-in screen is headed by the app name, as designed. */
+const HEADINGS: Record<string, string> = { login: 'Sổ Nhà' }
+const MONTH_HEADING = /^Tháng \d{1,2}, \d{4}$/
+
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('matchMedia', () => fakeQuery)
@@ -40,6 +66,11 @@ describe('app shell', () => {
       'theme',
       'categories',
       'recurring',
+      'household',
+      'login',
+      'signup',
+      'invite',
+      'household-setup',
     ]) {
       expect(names).toContain(name)
     }
@@ -62,11 +93,13 @@ describe('app shell', () => {
   for (const route of screens) {
     it(`route ${String(route.name)} (${route.path}) resolves and renders its heading`, async () => {
       const wrapper = await mountAt(route.path)
-      const title = route.meta?.title
-      expect(wrapper.get('main h1').text()).toBe(title)
+      const title = HEADINGS[String(route.name)] ?? route.meta?.title
+      // Tháng titles itself with the month on show ("Tháng 12, 2026")
+      if (route.name === 'month') expect(wrapper.get('main h1').text()).toMatch(MONTH_HEADING)
+      else expect(wrapper.get('main h1').text()).toBe(title)
       const hasTab = route.meta?.tab !== undefined
       expect(wrapper.find('.tabbar').exists()).toBe(hasTab)
-      if (route.name === 'settings' || route.name === 'theme') return
+      if (BUILT_SCREENS.has(String(route.name))) return
       expect(wrapper.text()).toContain('Sắp có')
     })
   }
@@ -90,7 +123,7 @@ describe('app shell', () => {
 
   it('redirects unknown paths to the month screen', async () => {
     const wrapper = await mountAt('/does-not-exist')
-    expect(wrapper.get('main h1').text()).toBe('Tháng')
+    expect(wrapper.get('main h1').text()).toMatch(MONTH_HEADING)
   })
 
   it('updates the document title per route', async () => {
@@ -108,6 +141,24 @@ describe('Cài đặt screen', () => {
     const hrefs = wrapper.findAll('a.cell').map((a) => a.attributes('href'))
     expect(hrefs).toEqual(['/settings/theme', '/categories', '/budget', '/recurring'])
     expect(wrapper.text()).toContain('Cài vào Màn hình chính')
+  })
+})
+
+describe('account screens when sync is not set up', () => {
+  it('say so, offer no form, and never force a login', async () => {
+    for (const path of [
+      '/login',
+      '/signup',
+      '/invite',
+      '/household/setup',
+      '/settings/household',
+    ]) {
+      const wrapper = await mountAt(path)
+      expect(wrapper.text()).toContain('Đồng bộ chưa được thiết lập')
+      expect(wrapper.find('input').exists()).toBe(false)
+    }
+    expect((await mountAt('/settings')).text()).toContain('Đồng bộ chưa được thiết lập')
+    expect((await mountAt('/')).find('.sync-status').exists()).toBe(false)
   })
 })
 
