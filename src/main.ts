@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { useInstallPrompt } from './composables/useInstallPrompt'
 import { createAppRouter } from './router'
+import { useAuthStore } from './stores/auth'
 import { useLedgerStore } from './stores/ledger'
 import { startRecurring } from './stores/startRecurring'
 import { useThemeStore } from './theme/store'
@@ -22,6 +23,12 @@ app.mount('#app')
 // Open the local ledger after the first paint. Screens render from `ready: false`; a storage
 // failure only sets `error` on the store, it never stops the app.
 useLedgerStore()
+  .init()
+  .catch(() => undefined)
+
+// Restore the session once the ledger is open (`init` waits for it). Offline or unconfigured, the
+// app stays local-only.
+useAuthStore()
   .init()
   .catch(() => undefined)
 

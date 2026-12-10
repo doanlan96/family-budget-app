@@ -9,11 +9,16 @@ import AddView from '@/views/AddView.vue'
 import BudgetView from '@/views/BudgetView.vue'
 import CategoriesView from '@/views/CategoriesView.vue'
 import CategoryEditView from '@/views/CategoryEditView.vue'
+import HouseholdSetupView from '@/views/HouseholdSetupView.vue'
+import HouseholdView from '@/views/HouseholdView.vue'
+import InviteView from '@/views/InviteView.vue'
+import LoginView from '@/views/LoginView.vue'
 import MonthView from '@/views/MonthView.vue'
 import RecurringEditView from '@/views/RecurringEditView.vue'
 import RecurringView from '@/views/RecurringView.vue'
 import ReportsView from '@/views/ReportsView.vue'
 import SettingsView from '@/views/SettingsView.vue'
+import SignUpView from '@/views/SignUpView.vue'
 import ThemeView from '@/views/ThemeView.vue'
 import TransactionView from '@/views/TransactionView.vue'
 import type { TabId } from './tabs'
@@ -68,6 +73,23 @@ export const routes: RouteRecordRaw[] = [
     name: 'theme',
     component: ThemeView,
     meta: { title: 'Màu và chế độ', tab: 'settings' },
+  },
+  {
+    path: '/settings/household',
+    name: 'household',
+    component: HouseholdView,
+    meta: { title: 'Hộ gia đình', tab: 'settings' },
+  },
+  // Account screens are optional: nothing ever redirects here by force.
+  { path: '/login', name: 'login', component: LoginView, meta: { title: 'Đăng nhập' } },
+  { path: '/signup', name: 'signup', component: SignUpView, meta: { title: 'Tạo tài khoản' } },
+  // The invite code is the URL fragment: /invite#<code>
+  { path: '/invite', name: 'invite', component: InviteView, meta: { title: 'Tham gia sổ chung' } },
+  {
+    path: '/household/setup',
+    name: 'household-setup',
+    component: HouseholdSetupView,
+    meta: { title: 'Sổ của gia đình' },
   },
   {
     path: '/categories',

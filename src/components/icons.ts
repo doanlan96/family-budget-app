@@ -82,6 +82,14 @@ export const ICONS = {
   arrowDown: path('M17 7L7 17M16 17H7V8'),
   chevU: path('M5 15l7-7 7 7'),
   chevD: path('M5 9l7 7 7-7'),
+  // --- account and sync
+  user: circle(12, 8, 4) + path('M4 20a8 8 0 0 1 16 0'),
+  logout: path('M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9'),
+  copy: rect(9, 9, 11, 11, 2) + path('M5 15V6a2 2 0 0 1 2-2h8'),
+  wifiOff:
+    path(
+      'M3 3l18 18M8.5 15a5 5 0 0 1 7 0M5 11.5a10 10 0 0 1 4-2.4M19 11.5a10 10 0 0 0-5-2.9M2 8.5a14 14 0 0 1 4-2.6M22 8.5a14 14 0 0 0-9.5-4',
+    ) + dot(12, 19, 1),
 } as const
 
 export type IconName = keyof typeof ICONS

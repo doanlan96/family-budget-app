@@ -145,7 +145,8 @@ export class AccountService {
     const { phase, error } = this.state
     const isStuck = phase === 'restoring' || (phase === 'onboarding' && error !== null)
     if (!isStuck || error?.kind === 'fatal') return
-    void this.retryOnboarding()
+    // A failure is already recorded in `state.error`.
+    this.retryOnboarding().catch(() => undefined)
   }
 
   retryOnboarding(): Promise<void> {
@@ -173,7 +174,10 @@ export class AccountService {
     if (event !== 'signed-in' || !user) return
     // supabase-js re-emits SIGNED_IN on tab focus: only a different user is news.
     if (this.state.user?.id === user.id) return
-    void this.enqueue(() => this.enterSession(user))
+    // Checked again when it runs: a queued `signIn` / `signUp` may have entered this session.
+    this.enqueue(async () => {
+      if (this.state.user?.id !== user.id) await this.enterSession(user)
+    }).catch(() => undefined)
   }
 
   // ----------------------------------------------------------------- auth
@@ -364,6 +368,8 @@ export class AccountService {
   }
 
   private async endSession(code: 'session_ended' | 'jwt_expired'): Promise<void> {
+    // Queued behind a deliberate `signOut()`: that is not an expired session.
+    if (!this.state.user) return
     await this.stopSession()
     const error = new RemoteError(
       'auth',

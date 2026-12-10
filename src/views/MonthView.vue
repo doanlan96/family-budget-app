@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import HouseholdAvatars from '@/components/account/HouseholdAvatars.vue'
+import SyncBanner from '@/components/account/SyncBanner.vue'
+import SyncStatusIcon from '@/components/account/SyncStatusIcon.vue'
 import BudgetAlertBanner from '@/components/budget/BudgetAlertBanner.vue'
 import DayGroup from '@/components/ledger/DayGroup.vue'
 import EmptyState from '@/components/ledger/EmptyState.vue'
@@ -64,12 +67,13 @@ function retry(): void {
 
 <template>
   <main class="screen screen--tab screen--month" :aria-busy="isLoading">
+    <SyncBanner />
     <div ref="scrollEl" class="scroll">
       <header class="home-head">
-        <span class="home-head__who" />
+        <span class="home-head__who"><HouseholdAvatars /></span>
         <MonthSwitcher :month="displayMonth" :today="today" @change="changeMonth" />
         <div class="home-head__side">
-          <!-- sync-status -->
+          <SyncStatusIcon />
         </div>
       </header>
 

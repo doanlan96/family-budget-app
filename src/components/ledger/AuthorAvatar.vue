@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { Uuid } from '@/data/types'
 import { authorInfo } from './author'
 
-const props = withDefaults(defineProps<{ createdBy: Uuid | null; size?: 'sm' | 'md' }>(), {
+const props = withDefaults(defineProps<{ createdBy: Uuid | null; size?: 'sm' | 'md' | 'lg' }>(), {
   size: 'sm',
 })
 const info = computed(() => authorInfo(props.createdBy))

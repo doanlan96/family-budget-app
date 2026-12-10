@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import AccountSection from '@/components/account/AccountSection.vue'
+import HouseholdCard from '@/components/account/HouseholdCard.vue'
 import InstallSheet from '@/components/InstallSheet.vue'
 import type { IconName } from '@/components/icons'
 import StorageWarning from '@/components/ledger/StorageWarning.vue'
+import ToastHost from '@/components/ledger/ToastHost.vue'
 import ScreenLayout from '@/components/ScreenLayout.vue'
 import SegmentedControl, { type SegmentOption } from '@/components/SegmentedControl.vue'
 import { INSTALLED_HINT, installCopy, NATIVE_HINT } from '@/composables/installCopy'
@@ -55,7 +58,7 @@ async function onInstall(): Promise<void> {
 <template>
   <ScreenLayout title="Cài đặt">
     <StorageWarning />
-    <!-- account-section -->
+    <HouseholdCard />
     <h2 class="section-title">Giao diện</h2>
     <div class="card cells">
       <RouterLink to="/settings/theme" class="cell">
@@ -109,6 +112,9 @@ async function onInstall(): Promise<void> {
         <AppIcon name="chevR" class="cell__chev" />
       </button>
     </div>
+
+    <AccountSection />
+    <ToastHost />
 
     <InstallSheet
       v-model:show="isSheetOpen"
