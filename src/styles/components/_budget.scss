@@ -1,0 +1,524 @@
+// Ngân sách (phase 3): month switcher, total card, rows, limit sheet, alert banner, skeleton.
+// States are never colour alone: every state has its own icon shape and its own words.
+
+// ---------------------------------------------------------------- month switcher
+.budget-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+
+  &__label {
+    flex: 1;
+    text-align: center;
+    font-weight: var(--fw-semibold);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.budget-error {
+  margin-bottom: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-semibold);
+}
+
+// ---------------------------------------------------------------- category chip
+.budget-chip {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--on-cat);
+  background: var(--cat-10);
+
+  .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  @for $n from 1 through 10 {
+    &--c#{$n} {
+      background: var(--cat-#{$n});
+    }
+  }
+
+  &--total {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+}
+
+// ---------------------------------------------------------------- progress bar
+.budget-bar {
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  overflow: hidden;
+
+  &__fill {
+    display: block;
+    width: var(--p);
+    height: 100%;
+    border-radius: var(--r-full);
+    background: var(--accent);
+    transition: width var(--dur-slow) var(--ease-out);
+  }
+
+  &--warning &__fill {
+    background: var(--warning);
+  }
+
+  &--over &__fill {
+    background: var(--danger);
+  }
+}
+
+// ---------------------------------------------------------------- status line and percent
+.budget-msg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+
+  .icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  &--warning {
+    color: var(--warning-text);
+    font-weight: var(--fw-semibold);
+  }
+
+  &--over {
+    color: var(--danger);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__pct {
+    margin-left: auto;
+    font-weight: var(--fw-semibold);
+  }
+}
+
+.budget-pct {
+  flex: none;
+  min-width: 3.2em;
+  text-align: right;
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+
+  &--warning {
+    color: var(--warning-text);
+  }
+
+  &--over {
+    color: var(--danger);
+  }
+}
+
+// ---------------------------------------------------------------- total card
+.budget-total {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+
+  &__label {
+    font-size: var(--fs-footnote);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+  }
+
+  &__amount {
+    font-size: var(--fs-title2);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.02em;
+  }
+
+  &__of {
+    font-size: var(--fs-body);
+    font-weight: var(--fw-regular);
+    color: var(--text-2);
+  }
+
+  &__hint {
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+    line-height: var(--lh-body);
+  }
+
+  &__edit {
+    justify-self: start;
+    margin-top: var(--s-1);
+    padding-left: 0;
+    padding-right: 0;
+    color: var(--accent-text);
+  }
+
+  .budget-msg {
+    margin-top: 0;
+  }
+}
+
+// ---------------------------------------------------------------- rows
+.budget-rows > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.budget-row {
+  position: relative;
+  padding: var(--s-2) var(--s-4);
+
+  // The button covers the whole row, so the bar and the status line under it are tappable too,
+  // while a screen reader still reaches the bar as its own progressbar.
+  &__tap {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    min-height: var(--hit);
+    text-align: left;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &:active::after {
+      background: var(--surface-2);
+      opacity: 0.6;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--accent-text);
+      outline-offset: -2px;
+      border-radius: var(--r-md);
+    }
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  &__title {
+    font-weight: var(--fw-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__sub {
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__meter {
+    // line up with the title, under the chip
+    margin: 0 0 var(--s-2) calc(40px + var(--s-3));
+    padding-right: calc(3.2em + var(--s-3));
+  }
+
+  &--unset {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.budget-link {
+  flex: none;
+  padding: var(--s-2);
+  color: var(--accent-text);
+  font-weight: var(--fw-semibold);
+}
+
+// ---------------------------------------------------------------- empty state
+.budget-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  padding: var(--s-6) var(--s-6);
+  text-align: center;
+
+  &__art {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--s-2);
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+
+    .icon {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  &__title {
+    font-size: var(--fs-title3);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__text {
+    max-width: 32ch;
+    color: var(--text-2);
+    font-size: var(--fs-footnote);
+    line-height: var(--lh-body);
+  }
+}
+
+// ---------------------------------------------------------------- limit sheet
+.budget-sheet {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+
+  .btn--block {
+    margin-top: 0;
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .btn--plain-danger {
+    color: var(--danger);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+}
+
+.budget-field {
+  display: grid;
+  gap: var(--s-2);
+
+  &__label {
+    font-size: var(--fs-footnote);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+  }
+
+  &__wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 56px;
+    padding: 0 var(--s-4);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--border-strong);
+
+    &:focus-within {
+      box-shadow: inset 0 0 0 2px var(--accent-text);
+    }
+
+    &.has-error {
+      box-shadow: inset 0 0 0 2px var(--danger);
+    }
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    border: 0;
+    outline: 0;
+    background: none;
+    text-align: right;
+    font-size: var(--fs-title3);
+    font-weight: var(--fw-bold);
+  }
+
+  &__suffix {
+    color: var(--text-2);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__error {
+    color: var(--danger);
+    font-size: var(--fs-footnote);
+    font-weight: var(--fw-semibold);
+  }
+}
+
+.budget-quick {
+  display: flex;
+  gap: var(--s-2);
+
+  &__btn {
+    min-height: var(--hit);
+    padding: 0 var(--s-4);
+    border-radius: var(--r-full);
+    box-shadow: inset 0 0 0 1.5px var(--border-strong);
+    font-weight: var(--fw-semibold);
+
+    &:active {
+      background: var(--surface-2);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- alert banner (Tháng screen)
+.budget-banner {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--s-3);
+  border-radius: var(--r-md);
+  font-size: var(--fs-footnote);
+  line-height: 1.35;
+
+  &--warning {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+  }
+
+  &--over {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &__link {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: var(--hit);
+    padding: var(--s-3) 0 var(--s-3) var(--s-4);
+    border-radius: var(--r-md);
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__chev {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  &__close {
+    flex: none;
+    color: inherit;
+
+    .icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- toast and skeleton
+.budget-toast {
+  position: sticky;
+  bottom: var(--s-3);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.budget-skeleton {
+  &__card {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+
+  &__list {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+}
+
+.skel {
+  display: block;
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: budget-shimmer 1.4s linear infinite;
+
+  &--line {
+    width: 40%;
+    height: 14px;
+  }
+
+  &--big {
+    width: 70%;
+    height: 28px;
+  }
+
+  &--bar {
+    height: 8px;
+    border-radius: var(--r-full);
+  }
+
+  &--row {
+    height: 56px;
+  }
+}
+
+@keyframes budget-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+
+  .budget-bar__fill {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .budget-bar {
+    border: 1px solid CanvasText;
+  }
+
+  .budget-bar__fill {
+    background: Highlight;
+  }
+}
