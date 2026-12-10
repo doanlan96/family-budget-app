@@ -370,7 +370,7 @@
   background: var(--surface);
   border: 1.5px solid var(--border-strong);
   color: var(--text);
-  font-size: var(--fs-callout);
+  font-size: max(16px, var(--fs-callout));
 
   &::placeholder {
     color: var(--text-3);

@@ -55,4 +55,20 @@ describe('PWA manifest (configured values)', () => {
     expect(html).toContain('viewport-fit=cover')
     expect(html).not.toContain('user-scalable')
   })
+
+  it('links an iOS launch image per iPhone size, each matching its media query', () => {
+    const html = readFileSync(fromRoot('index.html'), 'utf8')
+    const links = [
+      ...html.matchAll(
+        /device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)[^"]*"\s+href="\/([^"]+)"/g,
+      ),
+    ]
+    expect(links.length).toBeGreaterThanOrEqual(12)
+    for (const [, width, height, ratio, file] of links) {
+      expect(pngSize(file as string)).toEqual({
+        width: Number(width) * Number(ratio),
+        height: Number(height) * Number(ratio),
+      })
+    }
+  })
 })

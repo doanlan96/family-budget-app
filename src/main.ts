@@ -1,10 +1,12 @@
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
+import { recordVisit } from './composables/useInstallBanner'
 import { useInstallPrompt } from './composables/useInstallPrompt'
 import { createAppRouter } from './router'
 import { useAuthStore } from './stores/auth'
 import { useLedgerStore } from './stores/ledger'
+import { useOnboardingStore } from './stores/onboarding'
 import { startRecurring } from './stores/startRecurring'
 import { useThemeStore } from './theme/store'
 import './styles/main.scss'
@@ -17,6 +19,13 @@ app.use(createAppRouter())
 useThemeStore()
 // Start listening for beforeinstallprompt now: it can fire before any screen is mounted.
 useInstallPrompt()
+
+// Counts toward the install banner, and decides before the first render whether this could be a
+// fresh install (the introduction then opens instead of the home screen).
+recordVisit()
+useOnboardingStore()
+  .start(window.location)
+  .catch(() => undefined)
 
 app.mount('#app')
 

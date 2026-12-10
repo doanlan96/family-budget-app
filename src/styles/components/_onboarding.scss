@@ -1,0 +1,141 @@
+// First-run introduction (design/screenshots 09d-09f).
+.onboarding {
+  &__top {
+    display: flex;
+    justify-content: flex-end;
+    min-height: var(--appbar-h);
+    padding: var(--s-1) var(--s-1) 0;
+  }
+
+  &__scroll {
+    display: flex;
+    flex-direction: column;
+  }
+
+  // `margin: auto` centres the step, and still lets a short screen scroll from the top.
+  &__step {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    max-width: 360px;
+    margin: auto;
+    padding: var(--s-4) 0;
+    text-align: center;
+    animation: push-in var(--dur-slow) var(--ease-out);
+  }
+
+  &__art {
+    display: grid;
+    place-items: center;
+    width: 120px;
+    height: 120px;
+    margin-bottom: var(--s-4);
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+
+    .icon {
+      width: 52px;
+      height: 52px;
+    }
+  }
+
+  &__title {
+    font-size: var(--fs-title1);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.02em;
+    line-height: var(--lh-tight);
+    text-wrap: balance;
+  }
+
+  &__text {
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  &__foot {
+    display: grid;
+    gap: var(--s-2);
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: var(--s-3) var(--s-4) calc(var(--s-6) + var(--sab));
+  }
+
+  &__dots {
+    display: flex;
+    justify-content: center;
+    gap: var(--s-2);
+
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--r-full);
+      background: var(--border-strong);
+      transition: width var(--dur) var(--ease-out);
+
+      &.is-on {
+        width: 24px;
+        background: var(--accent-text);
+      }
+    }
+  }
+}
+
+.color-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--s-3);
+
+  &__btn {
+    display: grid;
+    place-items: center;
+    width: var(--hit);
+    height: var(--hit);
+    border-radius: 50%;
+
+    &[aria-checked='true'] .color-dots__fill {
+      box-shadow:
+        0 0 0 2px var(--bg),
+        0 0 0 4px var(--text);
+    }
+  }
+
+  // carries its own data-preset / data-scheme, so --accent here is that preset's accent
+  &__fill {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+
+    .icon {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding__step {
+    animation: none;
+  }
+
+  .onboarding__dots i {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .color-dots__btn[aria-checked='true'] {
+    border: 2px solid ButtonText;
+  }
+
+  .onboarding__dots i.is-on {
+    background: Highlight;
+  }
+}

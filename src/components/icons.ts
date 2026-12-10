@@ -83,6 +83,9 @@ export const ICONS = {
   chevU: path('M5 15l7-7 7 7'),
   chevD: path('M5 9l7 7 7-7'),
   // --- account and sync
+  users:
+    circle(9, 8, 3.5) +
+    path('M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5'),
   user: circle(12, 8, 4) + path('M4 20a8 8 0 0 1 16 0'),
   logout: path('M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9'),
   copy: rect(9, 9, 11, 11, 2) + path('M5 15V6a2 2 0 0 1 2-2h8'),

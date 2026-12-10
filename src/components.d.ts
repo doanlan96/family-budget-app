@@ -37,6 +37,7 @@ declare module 'vue' {
     ConfirmEmail: typeof import('./components/account/ConfirmEmail.vue')['default']
     ConfirmSheet: typeof import('./components/recurring/ConfirmSheet.vue')['default']
     CustomAccentCard: typeof import('./components/CustomAccentCard.vue')['default']
+    DataSection: typeof import('./components/settings/DataSection.vue')['default']
     DateChips: typeof import('./components/ledger/DateChips.vue')['default']
     DatePickerSheet: typeof import('./components/ledger/DatePickerSheet.vue')['default']
     DayGroup: typeof import('./components/ledger/DayGroup.vue')['default']
@@ -47,6 +48,7 @@ declare module 'vue' {
     HouseholdAvatars: typeof import('./components/account/HouseholdAvatars.vue')['default']
     HouseholdCard: typeof import('./components/account/HouseholdCard.vue')['default']
     IconPicker: typeof import('./components/ledger/IconPicker.vue')['default']
+    InstallBanner: typeof import('./components/InstallBanner.vue')['default']
     InstallSheet: typeof import('./components/InstallSheet.vue')['default']
     InviteCard: typeof import('./components/account/InviteCard.vue')['default']
     LedgerScreen: typeof import('./components/ledger/LedgerScreen.vue')['default']
@@ -56,6 +58,8 @@ declare module 'vue' {
     MonthSwitcher: typeof import('./components/ledger/MonthSwitcher.vue')['default']
     NewAccountFields: typeof import('./components/account/NewAccountFields.vue')['default']
     NoteField: typeof import('./components/ledger/NoteField.vue')['default']
+    OnboardingFlow: typeof import('./components/onboarding/OnboardingFlow.vue')['default']
+    OnboardingInstallHint: typeof import('./components/onboarding/OnboardingInstallHint.vue')['default']
     ReportBarsCard: typeof import('./components/reports/ReportBarsCard.vue')['default']
     ReportCategoryCard: typeof import('./components/reports/ReportCategoryCard.vue')['default']
     ReportSkeleton: typeof import('./components/reports/ReportSkeleton.vue')['default']
@@ -82,5 +86,6 @@ declare module 'vue' {
     VanConfigProvider: typeof import('vant/es')['ConfigProvider']
     VanDatePicker: typeof import('vant/es')['DatePicker']
     VanPopup: typeof import('vant/es')['Popup']
+    WipeDataRow: typeof import('./components/settings/WipeDataRow.vue')['default']
   }
 }

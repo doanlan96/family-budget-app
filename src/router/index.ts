@@ -6,22 +6,25 @@ import {
   type RouterHistory,
 } from 'vue-router'
 import AddView from '@/views/AddView.vue'
-import BudgetView from '@/views/BudgetView.vue'
-import CategoriesView from '@/views/CategoriesView.vue'
-import CategoryEditView from '@/views/CategoryEditView.vue'
-import HouseholdSetupView from '@/views/HouseholdSetupView.vue'
-import HouseholdView from '@/views/HouseholdView.vue'
-import InviteView from '@/views/InviteView.vue'
-import LoginView from '@/views/LoginView.vue'
 import MonthView from '@/views/MonthView.vue'
-import RecurringEditView from '@/views/RecurringEditView.vue'
-import RecurringView from '@/views/RecurringView.vue'
-import ReportsView from '@/views/ReportsView.vue'
-import SettingsView from '@/views/SettingsView.vue'
-import SignUpView from '@/views/SignUpView.vue'
-import ThemeView from '@/views/ThemeView.vue'
-import TransactionView from '@/views/TransactionView.vue'
 import type { TabId } from './tabs'
+
+// The two screens of the main flow (see the month, add a spend) are in the first download. The
+// rest load when first opened; the service worker precaches every chunk, so they work offline.
+const BudgetView = () => import('@/views/BudgetView.vue')
+const CategoriesView = () => import('@/views/CategoriesView.vue')
+const CategoryEditView = () => import('@/views/CategoryEditView.vue')
+const HouseholdSetupView = () => import('@/views/HouseholdSetupView.vue')
+const HouseholdView = () => import('@/views/HouseholdView.vue')
+const InviteView = () => import('@/views/InviteView.vue')
+const LoginView = () => import('@/views/LoginView.vue')
+const RecurringEditView = () => import('@/views/RecurringEditView.vue')
+const RecurringView = () => import('@/views/RecurringView.vue')
+const ReportsView = () => import('@/views/ReportsView.vue')
+const SettingsView = () => import('@/views/SettingsView.vue')
+const SignUpView = () => import('@/views/SignUpView.vue')
+const ThemeView = () => import('@/views/ThemeView.vue')
+const TransactionView = () => import('@/views/TransactionView.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -33,6 +36,7 @@ declare module 'vue-router' {
 }
 
 export const APP_NAME = 'Sổ Nhà'
+const RELOAD_KEY = 'sonha.chunkReload'
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'month', component: MonthView, meta: { title: 'Tháng', tab: 'month' } },
@@ -134,6 +138,14 @@ export const routes: RouteRecordRaw[] = [
 
 export function createAppRouter(history: RouterHistory = createWebHistory()): Router {
   const router = createRouter({ history, routes })
+  // A chunk that will not load (a deploy replaced it before this device cached it): load the
+  // page afresh, once per address, and only with a network to load it from.
+  router.onError((_error, to) => {
+    if (!navigator.onLine) return
+    if (window.sessionStorage.getItem(RELOAD_KEY) === to.fullPath) return
+    window.sessionStorage.setItem(RELOAD_KEY, to.fullPath)
+    window.location.assign(to.fullPath)
+  })
   router.afterEach((to) => {
     document.title = to.path === '/' ? APP_NAME : `${to.meta.title} · ${APP_NAME}`
   })
