@@ -170,6 +170,8 @@ describe('invite', () => {
     await submit('Lan', 'lan@example.com', PASSWORD)
     expect(account.remote.callsOf('acceptInvite')).toHaveLength(0)
     expect(view.text()).toContain('tài khoản khác')
+    await button('Đăng xuất').trigger('click')
+    await waitFor(() => expect(account.auth.user).toBeNull())
   })
 
   it('can be joined by pasting the link on the setup screen', async () => {

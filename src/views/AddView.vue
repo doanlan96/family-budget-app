@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, type RouteLocationNormalized, useRoute, useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import AmountDisplay from '@/components/ledger/AmountDisplay.vue'
 import AmountKeypad from '@/components/ledger/AmountKeypad.vue'
@@ -12,12 +12,12 @@ import DateChips from '@/components/ledger/DateChips.vue'
 import DatePickerSheet from '@/components/ledger/DatePickerSheet.vue'
 import { describeError } from '@/components/ledger/errors'
 import NoteField from '@/components/ledger/NoteField.vue'
-import { nextPopState } from '@/components/ledger/overlayNav'
 import ToastHost from '@/components/ledger/ToastHost.vue'
 import { showToast } from '@/components/ledger/useToast'
 import { useToday } from '@/components/ledger/useToday'
 import SegmentedControl, { type SegmentOption } from '@/components/SegmentedControl.vue'
 import { useBackNavigation } from '@/composables/useBackNavigation'
+import { useDiscardGuard } from '@/composables/useDiscardGuard'
 import type { Category, IsoDate, Kind, Transaction, Uuid } from '@/data/types'
 import { addDays, isYearMonth, monthOf } from '@/domain/dates'
 import { type AmountKey, applyAmountKey, formatSignedVnd } from '@/domain/money'
@@ -27,7 +27,6 @@ import { usePreferencesStore } from '@/stores/preferences'
 
 /** Both `/add` and `/transactions/:id/edit`: same screen, edit mode has an `id` param. */
 const route = useRoute()
-const router = useRouter()
 const ledger = useLedgerStore()
 const prefs = usePreferencesStore()
 const today = useToday()
@@ -58,10 +57,14 @@ const isSaving = ref(false)
 const original = computed<Transaction | null>(
   () => ledger.transactions.find((row) => row.id === editId.value) ?? null,
 )
+/** The row as it was when the form was filled: what the person's changes are measured against. */
+const snapshot = shallowRef<Transaction | null>(null)
+const isDeleted = ref(false)
 const isLookingUp = ref(isEdit.value)
 const isFilled = ref(!isEdit.value)
 
 function applyOriginal(row: Transaction): void {
+  snapshot.value = { ...row }
   kind.value = row.kind
   digits.value = String(row.amountVnd)
   categoryId.value = row.categoryId
@@ -94,6 +97,7 @@ watch(
 const isNotFound = computed(
   () => isEdit.value && ledger.ready && !isLookingUp.value && !isFilled.value,
 )
+const isMissing = computed(() => isNotFound.value || isDeleted.value)
 
 // ----------------------------------------------------------------- categories
 const ordered = computed(() => orderByRecent(ledger.categories, ledger.transactions, kind.value))
@@ -130,9 +134,8 @@ function setKind(next: Kind): void {
   if (next === kind.value) return
   kind.value = next
   problem.value = null
-  const row = original.value
-  categoryId.value =
-    row && row.kind === next && isEdit.value ? row.categoryId : defaultCategoryFor(next)
+  const row = snapshot.value
+  categoryId.value = row?.kind === next ? row.categoryId : defaultCategoryFor(next)
 }
 
 const kindModel = computed<Kind>({
@@ -173,45 +176,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
 
 // ----------------------------------------------------------------- leaving
 const isDirty = computed(() => {
-  const row = original.value
-  if (isEdit.value) {
-    if (!row || !isFilled.value) return false
-    return (
-      row.kind !== kind.value ||
-      String(row.amountVnd) !== digits.value ||
-      row.categoryId !== categoryId.value ||
-      row.occurredOn !== date.value ||
-      row.note !== note.value
-    )
-  }
-  return digits.value !== '' || note.value.trim() !== ''
+  if (!isEdit.value) return digits.value !== '' || note.value.trim() !== ''
+  const row = snapshot.value
+  // A deleted row has nothing left to save, so leaving asks nothing.
+  if (!row || isDeleted.value) return false
+  return (
+    row.kind !== kind.value ||
+    String(row.amountVnd) !== digits.value ||
+    row.categoryId !== categoryId.value ||
+    row.occurredOn !== date.value ||
+    row.note !== note.value
+  )
 })
 
-const isDiscardOpen = ref(false)
-const pendingTo = ref<RouteLocationNormalized | null>(null)
-let isLeaveAllowed = false
-
-onBeforeRouteLeave((to) => {
-  if (isLeaveAllowed || !isDirty.value) return true
-  pendingTo.value = to
-  isDiscardOpen.value = true
-  return false
-})
-
-async function discardAndLeave(): Promise<void> {
-  const target = pendingTo.value
-  const overlayClosed = nextPopState()
-  isLeaveAllowed = true
-  await overlayClosed
-  if (!target) return
-  // A back gesture asked for the previous entry: go back instead of pushing a duplicate.
-  if (window.history.state?.back === target.fullPath) router.back()
-  else await router.push(target.fullPath)
-}
-
-function onDiscardCancelled(): void {
-  pendingTo.value = null
-}
+const { isDiscardOpen, discardAndLeave, cancelDiscard, allowLeave } = useDiscardGuard(isDirty)
 
 // ----------------------------------------------------------------- saving
 const amountVnd = computed(() => Number(digits.value || 0))
@@ -227,8 +205,20 @@ function changedFields(row: Transaction): Partial<TransactionInput> {
   return patch
 }
 
+/**
+ * Writes only what the person changed, so a value synced in meanwhile is not overwritten.
+ * Never adds a row: resolves `false` when the edited one no longer exists.
+ */
+async function saveEdit(id: Uuid): Promise<boolean> {
+  const row = snapshot.value
+  if (!row || !(await ledger.findTransaction(id))) return false
+  const patch = changedFields(row)
+  if (Object.keys(patch).length > 0) await ledger.updateTransaction(id, patch)
+  return true
+}
+
 async function save(): Promise<void> {
-  if (isSaving.value) return
+  if (isSaving.value || isMissing.value) return
   problem.value = null
   if (amountVnd.value <= 0) {
     problem.value = 'Nhập số tiền lớn hơn 0.'
@@ -245,10 +235,12 @@ async function save(): Promise<void> {
     const savedKind = kind.value
     const savedAmount = amountVnd.value
     const savedDate = date.value
-    const row = original.value
-    if (isEdit.value && editId.value && row) {
-      const patch = changedFields(row)
-      if (Object.keys(patch).length > 0) await ledger.updateTransaction(editId.value, patch)
+    const id = editId.value
+    if (id !== null) {
+      if (!(await saveEdit(id))) {
+        isDeleted.value = true
+        return
+      }
     } else {
       await ledger.addTransaction({
         kind: savedKind,
@@ -261,16 +253,16 @@ async function save(): Promise<void> {
     // Show the month the row now lives in, so going back (or the next entry) finds it.
     if (monthOf(savedDate) !== ledger.month) await ledger.setMonth(monthOf(savedDate))
     showToast(
-      isEdit.value
+      id !== null
         ? 'Đã lưu thay đổi'
         : `Đã thêm ${formatSignedVnd(savedKind, savedAmount)} · ${categoryName}`,
     )
-    if (!isEdit.value && prefs.afterSave === 'continue') {
+    if (id === null && prefs.afterSave === 'continue') {
       digits.value = ''
       note.value = ''
       return
     }
-    isLeaveAllowed = true
+    allowLeave()
     goBack()
   } catch (cause) {
     problem.value = describeError(cause).message
@@ -302,10 +294,18 @@ function close(): void {
       </span>
     </header>
 
-    <div v-if="isNotFound" class="add-body add-body--message">
-      <div class="ledger-empty">
-        <h2 class="ledger-empty__title">Không tìm thấy giao dịch</h2>
-        <p class="ledger-empty__text">Giao dịch này có thể đã bị xoá.</p>
+    <div v-if="isMissing" class="add-body add-body--message">
+      <div class="ledger-empty" role="status">
+        <h2 class="ledger-empty__title">
+          {{ isDeleted ? 'Giao dịch đã bị xoá' : 'Không tìm thấy giao dịch' }}
+        </h2>
+        <p class="ledger-empty__text">
+          {{
+            isDeleted
+              ? 'Giao dịch này không còn trong sổ nên thay đổi chưa được lưu.'
+              : 'Giao dịch này có thể đã bị xoá.'
+          }}
+        </p>
         <RouterLink to="/" class="btn btn--primary">Về trang Tháng</RouterLink>
       </div>
     </div>
@@ -375,7 +375,7 @@ function close(): void {
       confirm-label="Bỏ"
       cancel-label="Tiếp tục nhập"
       @confirm="discardAndLeave"
-      @cancel="onDiscardCancelled"
+      @cancel="cancelDiscard"
     />
     <ToastHost position="top" />
   </main>

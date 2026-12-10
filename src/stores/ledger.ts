@@ -230,6 +230,11 @@ export const useLedgerStore = defineStore('ledger', () => {
     return setMonth(addMonths(month.value, delta))
   }
 
+  /** The live row from any month, or `null` once it is deleted. */
+  function findTransaction(id: Uuid): Promise<Transaction | null> {
+    return guarded(() => requireRepo().getTransaction(id))
+  }
+
   function addTransaction(input: TransactionInput): Promise<Transaction> {
     return guarded(async () => {
       const row = await requireRepo().createTransaction({
@@ -426,6 +431,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     getClock,
     setMonth,
     shiftMonth,
+    findTransaction,
     addTransaction,
     updateTransaction,
     deleteTransaction,

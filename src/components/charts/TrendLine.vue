@@ -10,6 +10,7 @@ import {
   type TrendSeries,
   tickLabelWidth,
 } from './chartKit'
+import { spokenTrend } from './trendSummary'
 import { useElementWidth } from './useElementWidth'
 
 const props = withDefaults(
@@ -127,11 +128,13 @@ const lines = computed(() =>
 const summary = computed(() => {
   const parts = lines.value
     .map((l) => {
-      const a = l.pts[0]
-      const b = l.pts[l.pts.length - 1]
-      return a && b
-        ? text.value.trendPart(l.label, props.formatValue(a.value), props.formatValue(b.value))
-        : ''
+      const spoken = spokenTrend({
+        label: l.label,
+        months: props.months,
+        values: l.pts.map((p) => p.value),
+        formatValue: props.formatValue,
+      })
+      return spoken ? text.value.trendPart(spoken) : ''
     })
     .join(' ')
   return text.value.trendTitle(n.value, parts)

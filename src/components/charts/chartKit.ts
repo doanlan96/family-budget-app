@@ -58,6 +58,21 @@ export function tickLabelWidth(labels: readonly string[], charWidth = 6.4): numb
 
 export const MIN_VISIBLE_BAR = 2
 
+export interface TrendPoint {
+  month: string
+  value: string
+}
+
+/** What a screen reader hears about one line of the trend chart, already formatted. */
+export interface TrendSpoken {
+  label: string
+  latest: TrendPoint
+  /** Against the month before. `null` when there is only one month. */
+  change: { direction: 'up' | 'down' | 'same'; value: string } | null
+  highest: TrendPoint
+  lowest: TrendPoint
+}
+
 export interface ChartLabels {
   income: string
   expense: string
@@ -74,7 +89,7 @@ export interface ChartLabels {
   barsTitle: (months: number, income: string, expense: string) => string
   barLabel: (month: string, income: string, expense: string) => string
   trendTitle: (months: number, parts: string) => string
-  trendPart: (label: string, from: string, to: string) => string
+  trendPart: (series: TrendSpoken) => string
   tableCategory: string
   tableAmount: string
   tableShare: string
@@ -102,7 +117,16 @@ export const DEFAULT_LABELS: ChartLabels = {
     `Biểu đồ cột thu và chi ${months} tháng. Tổng thu ${income}, tổng chi ${expense}.`,
   barLabel: (month, income, expense) => `${month}: thu ${income}, chi ${expense}`,
   trendTitle: (months, parts) => `Xu hướng ${months} tháng. ${parts}`,
-  trendPart: (label, from, to) => `${label} từ ${from} đến ${to}.`,
+  trendPart: ({ label, latest, change, highest, lowest }) => {
+    const now = `${label}: ${latest.month} là ${latest.value}`
+    if (!change) return `${now}.`
+    const word = change.direction === 'up' ? 'tăng' : 'giảm'
+    const delta =
+      change.direction === 'same'
+        ? 'không đổi so với tháng trước'
+        : `${word} ${change.value} so với tháng trước`
+    return `${now}, ${delta}. Cao nhất ${highest.value} (${highest.month}), thấp nhất ${lowest.value} (${lowest.month}).`
+  },
   tableCategory: 'Danh mục',
   tableAmount: 'Số tiền',
   tableShare: 'Tỷ lệ',

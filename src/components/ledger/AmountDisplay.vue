@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Kind } from '@/data/types'
-import { formatVnd } from '@/domain/money'
+import { formatVnd, NBSP } from '@/domain/money'
 
 const props = defineProps<{ kind: Kind; digits: string }>()
 
 const isEmpty = computed(() => props.digits === '')
-const NBSP = ' '
 /** `45.000`: the digits grouped, without the currency sign (it is drawn next to it). */
 const numberText = computed(() =>
   isEmpty.value ? '0' : (formatVnd(Number(props.digits)).split(NBSP)[0] ?? '0'),

@@ -13,7 +13,8 @@ import type { Kind } from '../data/types'
 /** Largest amount a person can type: 999.999.999.999 (about 1000 billion dong). */
 export const MAX_AMOUNT_VND = 999_999_999_999
 
-const NBSP = ' '
+/** No-break space between the number and the symbol. */
+export const NBSP = ' '
 const MINUS = '−'
 const SYMBOL = '₫'
 

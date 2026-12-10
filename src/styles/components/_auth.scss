@@ -148,11 +148,17 @@
     -webkit-user-select: all;
   }
 
+  // Side by side when both labels fit on one line, stacked when they do not.
   &__actions {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--s-2);
+
+    .btn {
+      flex: 1 1 auto;
+      padding: 0 var(--s-4);
+      white-space: nowrap;
+    }
   }
 }
 

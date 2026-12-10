@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AccountNotice from '@/components/account/AccountNotice.vue'
 import AuthField from '@/components/account/AuthField.vue'
 import AuthScreen from '@/components/account/AuthScreen.vue'
+import { remoteMessage } from '@/components/account/accountCopy'
 import {
   checkNewAccount,
   type NewAccount,
@@ -91,6 +92,14 @@ async function submit(): Promise<void> {
         {{ auth.user ? 'Nhập mã khác' : 'Về trang đăng nhập' }}
       </RouterLink>
     </div>
+
+    <!-- This device holds another account's book: signing out is the only way forward. -->
+    <template v-else-if="auth.isForeignDevice">
+      <FormAlert :message="remoteMessage('account_mismatch')" />
+      <button type="button" class="btn btn--primary btn--block" @click="auth.signOut()">
+        Đăng xuất
+      </button>
+    </template>
 
     <template v-else-if="isFormShown">
       <p class="auth__sub">

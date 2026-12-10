@@ -1,8 +1,8 @@
 import { computed, type Ref, ref, watch } from 'vue'
 import { useBackNavigation } from '@/composables/useBackNavigation'
 import { toDataError } from '@/data/errors'
-import type { Category, IsoDate, Kind } from '@/data/types'
-import { formatDayLabel, today } from '@/domain/dates'
+import type { Category, IsoDate, Kind, RecurringRule } from '@/data/types'
+import { addDays, formatDayLabel, today } from '@/domain/dates'
 import { nextRuns } from '@/domain/recurrence'
 import { useLedgerStore } from '@/stores/ledger'
 import { useRecurringStore } from '@/stores/recurring'
@@ -15,9 +15,11 @@ import {
   toRuleInput,
   validateDraft,
 } from './ruleForm'
+import { isScheduleChanged, startFromToday } from './scheduleChange'
 
 const PREVIEW_COUNT = 3
 const LIST_ROUTE = '/recurring'
+const NO_DATE_LEFT = 'Lịch mới không còn lần nào từ hôm nay. Hãy đổi ngày kết thúc.'
 
 /** State and actions of the add / edit rule screen; the view only renders it. */
 export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind: Kind }) {
@@ -30,6 +32,8 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
   const isSaving = ref(false)
   const saveError = ref<string | null>(null)
   const missingCount = ref(0)
+  /** Set when saving moves the start date forward so that nothing in the past is created. */
+  const movedStartOn = ref<IsoDate | null>(null)
   const isPastConfirmOpen = ref(false)
   const isDeleteOpen = ref(false)
 
@@ -62,17 +66,36 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
   const preview = computed<IsoDate[]>(() => {
     const current = draft.value
     if (!current?.active || liveErrors.value.startOn || liveErrors.value.endOn) return []
-    return nextRuns(
-      {
-        frequency: current.frequency,
-        startOn: current.startOn,
-        endOn: current.endOn || null,
-        active: true,
-      },
-      previewAfter(todayDate.value),
-      PREVIEW_COUNT,
-    )
+    const rule = { ...scheduleOf(current), active: true }
+    const stored = storedRule(current.id)
+    const isRestarted =
+      stored !== null && isScheduleChanged(rule, stored) && rule.startOn < todayDate.value
+    const startOn = isRestarted ? startFromToday(rule, todayDate.value) : rule.startOn
+    if (startOn === null) return []
+    return nextRuns({ ...rule, startOn }, previewAfter(todayDate.value), PREVIEW_COUNT)
   })
+
+  function scheduleOf(current: RuleDraft) {
+    return {
+      frequency: current.frequency,
+      startOn: current.startOn,
+      endOn: current.endOn || null,
+    }
+  }
+
+  function storedRule(id: string | null): RecurringRule | null {
+    return ledger.rules.find((rule) => rule.id === id) ?? null
+  }
+
+  /** Whether saving this edit as typed would make `runDue` create occurrences before today. */
+  async function wouldBackfill(current: RuleDraft): Promise<boolean> {
+    const stored = storedRule(current.id)
+    const schedule = scheduleOf(current)
+    if (!stored || !isScheduleChanged(schedule, stored)) return false
+    const yesterday = addDays(todayDate.value, -1)
+    const endOn = schedule.endOn !== null && schedule.endOn < yesterday ? schedule.endOn : yesterday
+    return (await recurring.countMissing({ ...schedule, endOn }, current.id)) > 0
+  }
 
   function firstCategoryId(kind: Kind): string | null {
     return ledger.categories.find((c) => c.kind === kind && !c.hidden)?.id ?? null
@@ -113,7 +136,8 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     isSaving.value = true
     saveError.value = null
     try {
-      await ledger.saveRule(toRuleInput(current))
+      const startOn = movedStartOn.value ?? current.startOn
+      await ledger.saveRule(toRuleInput({ ...current, startOn }))
       isPastConfirmOpen.value = false
       await recurring.runDue()
       goBack()
@@ -130,13 +154,22 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     if (!current || isSaving.value) return
     isSubmitted.value = true
     if (Object.keys(liveErrors.value).length > 0) return
+    movedStartOn.value = null
+    saveError.value = null
+    const schedule = scheduleOf(current)
+    if (await wouldBackfill(current)) {
+      movedStartOn.value = startFromToday({ ...schedule, active: true }, todayDate.value)
+      if (movedStartOn.value === null) {
+        saveError.value = NO_DATE_LEFT
+        return
+      }
+    }
+    const startOn = movedStartOn.value ?? current.startOn
     missingCount.value = current.active
-      ? await recurring.countMissing(
-          { frequency: current.frequency, startOn: current.startOn, endOn: current.endOn || null },
-          current.id,
-        )
+      ? await recurring.countMissing({ ...schedule, startOn }, current.id)
       : 0
-    if (missingCount.value > 0 && current.startOn < todayDate.value) {
+    const isPastStart = missingCount.value > 0 && current.startOn < todayDate.value
+    if (movedStartOn.value !== null || isPastStart) {
       isPastConfirmOpen.value = true
       return
     }
@@ -159,10 +192,24 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     }
   }
 
-  const pastMessage = computed(() => {
+  const confirmCopy = computed(() => {
+    const count = missingCount.value
+    const addLabel = `Lưu và thêm ${count} giao dịch`
+    const dayText = (date: IsoDate) => formatDayLabel(date, todayDate.value).toLowerCase()
+    if (movedStartOn.value !== null) {
+      const added = count > 0 ? ` Khi lưu, app sẽ thêm ngay ${count} giao dịch cho hôm nay.` : ''
+      return {
+        title: 'Lưu lịch mới?',
+        message: `Đổi lịch không thêm lại các khoản trong quá khứ. App chỉ tạo giao dịch từ hôm nay trở đi, tính từ ${dayText(movedStartOn.value)}.${added}`,
+        confirmLabel: count > 0 ? addLabel : 'Lưu lịch mới',
+      }
+    }
     const start = draft.value?.startOn
-    const when = start ? formatDayLabel(start, todayDate.value).toLowerCase() : ''
-    return `Khoản này bắt đầu từ ${when}. Khi lưu, app sẽ thêm ngay ${missingCount.value} giao dịch đã đến hạn vào sổ.`
+    return {
+      title: 'Thêm các khoản đã đến hạn?',
+      message: `Khoản này bắt đầu từ ${start ? dayText(start) : ''}. Khi lưu, app sẽ thêm ngay ${count} giao dịch đã đến hạn vào sổ.`,
+      confirmLabel: addLabel,
+    }
   })
 
   function dispose(): void {
@@ -179,8 +226,7 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     isNotFound,
     isSaving,
     saveError,
-    missingCount,
-    pastMessage,
+    confirmCopy,
     isPastConfirmOpen,
     isDeleteOpen,
     save,

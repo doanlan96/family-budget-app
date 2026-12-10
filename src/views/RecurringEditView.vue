@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onUnmounted } from 'vue'
+import { computed, onUnmounted, useId } from 'vue'
 import { useRoute } from 'vue-router'
+import LedgerScreen from '@/components/ledger/LedgerScreen.vue'
 import ConfirmSheet from '@/components/recurring/ConfirmSheet.vue'
 import RuleFormFields from '@/components/recurring/RuleFormFields.vue'
 import { useRuleEditor } from '@/components/recurring/useRuleEditor'
-import ScreenLayout from '@/components/ScreenLayout.vue'
 
 const route = useRoute()
+const formId = useId()
 const ruleId = computed(() => (route.name === 'recurring-new' ? null : String(route.params.id)))
 const initialKind = route.query.kind === 'income' ? 'income' : 'expense'
 
@@ -20,8 +21,7 @@ const {
   isNotFound,
   isSaving,
   saveError,
-  missingCount,
-  pastMessage,
+  confirmCopy,
   isPastConfirmOpen,
   isDeleteOpen,
   save,
@@ -35,12 +35,12 @@ const title = computed(() => (isNew.value ? 'Khoản định kỳ mới' : 'Sử
 </script>
 
 <template>
-  <ScreenLayout :title="title" variant="push" back-to="/recurring">
+  <LedgerScreen :title="title" back-to="/recurring">
     <p v-if="isNotFound" class="rec-empty" role="status">
       Không tìm thấy khoản định kỳ này. Có thể nó đã bị xoá trên máy kia.
     </p>
     <div v-else-if="!draft" class="rec-skeleton" role="status" aria-label="Đang tải" />
-    <form v-else class="rec-editor" novalidate @submit.prevent="save">
+    <form v-else :id="formId" class="rec-editor" novalidate @submit.prevent="save">
       <RuleFormFields
         v-model:draft="draft"
         :categories="categories"
@@ -51,23 +51,20 @@ const title = computed(() => (isNew.value ? 'Khoản định kỳ mới' : 'Sử
 
       <p v-if="saveError" class="rec-alert" role="alert">{{ saveError }}</p>
 
-      <div class="rec-actionbar">
-        <button type="submit" class="btn btn--primary btn--block" :disabled="isSaving">Lưu</button>
-        <button
-          v-if="!isNew"
-          type="button"
-          class="btn btn--block rec-btn--danger-plain"
-          @click="isDeleteOpen = true"
-        >
-          Xoá khoản định kỳ
-        </button>
-      </div>
+      <button
+        v-if="!isNew"
+        type="button"
+        class="btn btn--block rec-btn--danger-plain"
+        @click="isDeleteOpen = true"
+      >
+        Xoá khoản định kỳ
+      </button>
 
       <ConfirmSheet
         v-model:show="isPastConfirmOpen"
-        title="Thêm các khoản đã đến hạn?"
-        :message="pastMessage"
-        :confirm-label="`Lưu và thêm ${missingCount} giao dịch`"
+        :title="confirmCopy.title"
+        :message="confirmCopy.message"
+        :confirm-label="confirmCopy.confirmLabel"
         :is-busy="isSaving"
         @confirm="commit"
       />
@@ -81,5 +78,11 @@ const title = computed(() => (isNew.value ? 'Khoản định kỳ mới' : 'Sử
         @confirm="confirmDelete"
       />
     </form>
-  </ScreenLayout>
+
+    <template v-if="draft && !isNotFound" #footer>
+      <button type="submit" :form="formId" class="btn btn--primary btn--block" :disabled="isSaving">
+        Lưu
+      </button>
+    </template>
+  </LedgerScreen>
 </template>

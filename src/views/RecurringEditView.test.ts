@@ -55,6 +55,17 @@ describe('RecurringEditView (new)', () => {
     expect(h.wrapper.find('.rec-error').exists()).toBe(false)
   })
 
+  it('pins Lưu in a footer below the scrolling form, not on top of it', async () => {
+    const h = await open('/recurring/new')
+    expect(h.wrapper.find('.scroll button[type="submit"]').exists()).toBe(false)
+    const submitButton = h.wrapper.get('footer.action-bar button[type="submit"]')
+    expect(submitButton.attributes('form')).toBe(h.wrapper.get('form').attributes('id'))
+    await fillAmount(h, '1000')
+    ;(submitButton.element as HTMLButtonElement).click()
+    await flushPromises()
+    expect(h.ledger.rules).toHaveLength(1)
+  })
+
   it('formats the amount while typing', async () => {
     const h = await open('/recurring/new')
     await fillAmount(h, '8500000')
@@ -169,6 +180,86 @@ describe('RecurringEditView (edit)', () => {
     const rows = await h.repo.listTransactions({ from: '2026-12-01', to: '2026-12-31' })
     expect(rows).toHaveLength(1)
     expect(rows[0]?.amountVnd).toBe(8_500_000)
+  })
+
+  async function allDates(h: Harness): Promise<string[]> {
+    const rows = await h.repo.listTransactions({ from: '2020-01-01', to: '2030-12-31' })
+    return rows.map((r) => r.occurredOn).sort()
+  }
+
+  async function confirmSheet(h: Harness): Promise<string> {
+    const sheet = h.wrapper.find('.rec-confirm')
+    const text = sheet.text()
+    await sheet.find('.rec-confirm__ok').trigger('click')
+    await flushPromises()
+    return text
+  }
+
+  it('moving the start date back never re-generates history', async () => {
+    const { h, id } = await openExisting()
+    await h.wrapper.findAll('input[type="date"]')[0]?.setValue('2026-01-05')
+    await submit(h)
+    const text = await confirmSheet(h)
+    expect(text).toContain('Lưu lịch mới?')
+    expect(text).toContain('không thêm lại các khoản trong quá khứ')
+    expect(text).toContain('tính từ thứ ba, 5 tháng 1, 2027')
+    expect(h.ledger.rules.find((r) => r.id === id)?.startOn).toBe('2027-01-05')
+    await h.recurring.runDue()
+    expect(await allDates(h)).toEqual(['2026-12-05'])
+  })
+
+  it('changing the frequency only generates from today on, also on later runs', async () => {
+    const h = await open('/recurring')
+    const rent = categoryNamed(h.ledger, 'Nhà cửa')
+    const rule = await h.repo.createRecurringRule(makeRule(rent.id, { startOn: '2026-10-07' }))
+    await h.recurring.runDue()
+    await h.router.push(`/recurring/${rule.id}`)
+    await flushPromises()
+    await h.wrapper
+      .findAll('.seg__btn')
+      .find((el) => el.text() === 'Tuần')
+      ?.trigger('click')
+    await flushPromises()
+    await submit(h)
+    const text = await confirmSheet(h)
+    expect(text).toContain('Lưu và thêm 1 giao dịch')
+    expect(h.ledger.rules[0]).toMatchObject({ frequency: 'weekly', startOn: '2026-12-09' })
+    h.fake.advance(7 * 24 * 60 * 60 * 1000)
+    await h.recurring.runDue()
+    expect(await allDates(h)).toEqual([
+      '2026-10-07',
+      '2026-11-07',
+      '2026-12-07',
+      '2026-12-09',
+      '2026-12-16',
+    ])
+  })
+
+  it('extending an ended rule does not fill the gap', async () => {
+    const h = await open('/recurring')
+    const rent = categoryNamed(h.ledger, 'Nhà cửa')
+    const rule = await h.repo.createRecurringRule(
+      makeRule(rent.id, { startOn: '2026-08-05', endOn: '2026-09-30' }),
+    )
+    await h.recurring.runDue()
+    await h.router.push(`/recurring/${rule.id}`)
+    await flushPromises()
+    await h.wrapper.findAll('input[type="date"]')[1]?.setValue('2027-12-31')
+    await submit(h)
+    await confirmSheet(h)
+    await h.recurring.runDue()
+    expect(await allDates(h)).toEqual(['2026-08-05', '2026-09-05'])
+  })
+
+  it('refuses a new schedule that has no date left from today on', async () => {
+    const { h, id } = await openExisting()
+    const [start, end] = h.wrapper.findAll('input[type="date"]')
+    await start?.setValue('2026-01-05')
+    await end?.setValue('2026-06-05')
+    await submit(h)
+    expect(h.wrapper.find('.rec-alert').text()).toContain('không còn lần nào từ hôm nay')
+    expect(h.ledger.rules.find((r) => r.id === id)?.startOn).toBe('2026-12-05')
+    expect(await allDates(h)).toEqual(['2026-12-05'])
   })
 
   it('delete explains that generated transactions stay, then removes only the rule', async () => {

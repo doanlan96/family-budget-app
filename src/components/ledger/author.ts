@@ -35,9 +35,10 @@ function initialOf(name: string): string {
  * members. Every screen asks here.
  */
 export function authorInfo(createdBy: Uuid | null): AuthorInfo {
-  if (createdBy === null) return { initial: 'B', name: 'Bạn', tone: 1 }
   const { selfId, members } = directory.value
-  const name = members.find((m) => m.userId === createdBy)?.displayName.trim() ?? ''
-  if (createdBy === selfId) return { initial: initialOf(name) || 'B', name: 'Bạn', tone: 1 }
+  // Not synced yet (`null`) and synced own rows are the same person: one avatar for both.
+  const authorId = createdBy ?? selfId
+  const name = members.find((m) => m.userId === authorId)?.displayName.trim() ?? ''
+  if (authorId === selfId) return { initial: initialOf(name) || 'B', name: 'Bạn', tone: 1 }
   return { initial: initialOf(name) || 'N', name: name || 'Người cùng sổ', tone: 2 }
 }

@@ -212,9 +212,25 @@ describe('TrendLine', () => {
     expect(w.findAll('.mk--expense')).toHaveLength(3)
     const svg = w.find('svg.chart')
     expect(svg.attributes('role')).toBe('img')
-    expect(svg.attributes('aria-label')).toContain('Thu từ 100 d đến 300 d.')
-    expect(svg.attributes('aria-label')).toContain('Chi từ 50 d đến 70 d.')
+    expect(svg.attributes('aria-label')).toContain(
+      'Thu: Tháng 12/2026 là 300 d, tăng 100 d so với tháng trước. Cao nhất 300 d (Tháng 12/2026), thấp nhất 100 d (Tháng 10/2026).',
+    )
+    expect(svg.attributes('aria-label')).toContain('Chi: Tháng 12/2026 là 70 d')
     expect(w.findAll('.chart-sr tbody tr')).toHaveLength(3)
+  })
+
+  it('speaks a peak in the middle, a fall and a flat month, not just both ends', () => {
+    const values = [
+      { id: 'e', kind: 'expense' as const, values: [50, 900, 50] },
+      { id: 'i', kind: 'income' as const, values: [10, 300, 300] },
+    ]
+    const label =
+      mount(TrendLine, { props: { months, series: values, formatValue: fmt } })
+        .find('svg.chart')
+        .attributes('aria-label') ?? ''
+    expect(label).toContain('giảm 850 d so với tháng trước')
+    expect(label).toContain('Cao nhất 900 d (Tháng 11/2026)')
+    expect(label).toContain('không đổi so với tháng trước')
   })
 
   it('tints the area for a single series, per-series opt-in, and the master switch turns it off', () => {
