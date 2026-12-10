@@ -25,7 +25,7 @@ const REMOTE_MESSAGES: Record<RemoteErrorCode, string> = {
   invite_expired: 'Link mời đã hết hạn.',
   household_full: 'Sổ đã đủ hai người.',
   account_mismatch:
-    'Máy này đang giữ sổ của một tài khoản khác. Hãy đăng xuất rồi đăng nhập đúng tài khoản đó.',
+    'Máy này đang giữ sổ của một tài khoản khác. Đăng nhập đúng tài khoản đó, hoặc vào Cài đặt để xoá dữ liệu trên máy này.',
   unknown: 'Có lỗi xảy ra. Thử lại nhé.',
 }
 

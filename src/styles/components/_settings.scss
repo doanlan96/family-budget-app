@@ -2,3 +2,24 @@
 .screen--tab .cells {
   margin-bottom: var(--s-3);
 }
+
+.cell--danger {
+  .cell__icon,
+  .cell__title {
+    color: var(--danger);
+  }
+}
+
+.wipe__warning {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-medium);
+}
+
+.confirm__btn:disabled {
+  background: var(--surface-2);
+  color: var(--text-3);
+}

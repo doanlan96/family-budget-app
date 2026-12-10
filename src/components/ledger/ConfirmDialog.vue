@@ -10,8 +10,10 @@ withDefaults(
     cancelLabel?: string
     /** The confirm button is destructive (red), as for deletes and discards. */
     isDestructive?: boolean
+    /** For dialogs that ask for something first (the default slot). */
+    isConfirmDisabled?: boolean
   }>(),
-  { cancelLabel: 'Huỷ', isDestructive: true },
+  { cancelLabel: 'Huỷ', isDestructive: true, isConfirmDisabled: false },
 )
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
@@ -68,12 +70,14 @@ function onKeydown(event: KeyboardEvent): void {
     <div class="confirm">
       <h2 :id="titleId" class="confirm__title">{{ title }}</h2>
       <p :id="messageId" class="confirm__msg">{{ message }}</p>
+      <slot />
       <div class="confirm__actions">
         <button type="button" class="confirm__btn" @click="onCancel">{{ cancelLabel }}</button>
         <button
           type="button"
           class="confirm__btn"
           :class="isDestructive ? 'confirm__btn--danger' : 'confirm__btn--primary'"
+          :disabled="isConfirmDisabled"
           @click="onConfirm"
         >
           {{ confirmLabel }}

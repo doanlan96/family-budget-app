@@ -42,3 +42,11 @@ export function authorInfo(createdBy: Uuid | null): AuthorInfo {
   if (authorId === selfId) return { initial: initialOf(name) || 'B', name: 'Bạn', tone: 1 }
   return { initial: initialOf(name) || 'N', name: name || 'Người cùng sổ', tone: 2 }
 }
+
+/** The person's real name for files that leave the app, where "Bạn" would be ambiguous. */
+export function authorDisplayName(createdBy: Uuid | null): string {
+  const { selfId, members } = directory.value
+  const authorId = createdBy ?? selfId
+  const name = members.find((m) => m.userId === authorId)?.displayName.trim()
+  return name || authorInfo(createdBy).name
+}

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ledger/ConfirmDialog.vue'
 import { showToast } from '@/components/ledger/useToast'
+import WipeDataRow from '@/components/settings/WipeDataRow.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
 import { useAccountAction } from './useAccountAction'
@@ -30,9 +31,9 @@ async function signOut(): Promise<void> {
 </script>
 
 <template>
-  <template v-if="auth.user">
-    <h2 class="section-title">Tài khoản</h2>
-    <div class="card cells">
+  <h2 class="section-title">Tài khoản</h2>
+  <div class="card cells">
+    <template v-if="auth.user">
       <div class="cell">
         <span class="cell__icon"><AppIcon name="user" /></span>
         <span class="cell__body">
@@ -51,8 +52,9 @@ async function signOut(): Promise<void> {
         <span class="cell__icon"><AppIcon name="logout" /></span>
         <span class="cell__body"><span class="cell__title">Đăng xuất</span></span>
       </button>
-    </div>
-  </template>
+    </template>
+    <WipeDataRow />
+  </div>
   <ConfirmDialog
     v-model:show="isSignOutOpen"
     title="Đăng xuất?"
