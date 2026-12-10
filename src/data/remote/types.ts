@@ -115,6 +115,9 @@ export interface RemoteScope {
   userId: Uuid
 }
 
+/** A row to update. `isRestore`: the user undid a delete, so `deletedAt: null` may be sent. */
+export type RowUpdate<T extends TableName> = RowOf[T] & { isRestore?: boolean }
+
 /**
  * One page request. Rows come back ordered by (updatedAt, id). `since` is an INCLUSIVE lower bound
  * on `updatedAt` (the engine passes the stored cursor minus a safety overlap). `after` is the
@@ -169,10 +172,10 @@ export interface RemotePort {
    */
   pushNew<T extends TableName>(scope: RemoteScope, table: T, row: RowOf[T]): Promise<boolean>
   /**
-   * Update an existing row (never sends `created_by`, `household_id` or recurring columns).
-   * Resolves `false` when no such row is visible.
+   * Update an existing row (never sends `created_by`, `household_id` or recurring columns, and
+   * `deleted_at: null` only for a restore). Resolves `false` when no such row is visible.
    */
-  pushUpdate<T extends TableName>(scope: RemoteScope, table: T, row: RowOf[T]): Promise<boolean>
+  pushUpdate<T extends TableName>(scope: RemoteScope, table: T, row: RowUpdate<T>): Promise<boolean>
   /**
    * Insert a rule-generated transaction with `on conflict (recurring_rule_id, recurring_date) do
    * nothing`. Resolves `true` when inserted, `false` when the pair already exists.

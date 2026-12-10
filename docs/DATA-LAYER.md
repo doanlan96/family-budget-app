@@ -10,8 +10,9 @@ fixes the store API that screens use, so phases can be built in parallel.
    usable with no account and no network, which is also how phase 1 ships.
 2. **Rows carry their own sync state.** Client-made UUIDs, `updatedAt`, `deletedAt` (soft delete),
    and a local `dirty` flag. Nothing needs a server round trip to be created.
-3. **Last write wins per row** (by `updatedAt`). A row that is dirty locally is never overwritten by a
-   pull; it is pushed next. With two people and tiny rows this is the simplest correct policy.
+3. **Last push wins per row; deletes are sticky.** A row that is dirty locally is never overwritten
+   by a pull; it is pushed next. A clean row always takes the server's version. Details and limits in
+   "Conflicts" below.
 4. **One writer per feature.** Phases 3 to 5 use the repository and the store only. Sync replaces
    what is behind `LedgerRepository` and `SyncPort`; features do not change.
 5. **Money is an integer number of dong.** Dates are local calendar dates (`YYYY-MM-DD`), never
@@ -77,13 +78,48 @@ exactly like a local one.
   `insert ... on conflict do nothing` for new ones (never `upsert` onto another author's row: the
   database forbids changing `created_by`). Recurring occurrences use insert with `ignoreDuplicates`.
 - `createdBy: null` rows are stamped with `auth.uid()` at first push (`adoptLocalAuthor`).
-- First login with local data: create or join the household first. `create_household` seeds
-  categories on the server, so the engine maps local categories to the server ones by
-  `(kind, name)` and rewrites the local `categoryId`s before pushing transactions; unmatched local
-  categories are pushed as new.
+- First login with local data: create or join the household first (see "First login" below).
 - The theme syncs through `profiles.theme` via the existing `src/theme/sync.ts` seam.
 - Failures never lose data: a failed push leaves rows dirty; retries use backoff; `40P01` and
   `23505` from RPCs map to a friendly retry.
+
+### Conflicts (what really happens)
+
+- Phone clocks are never compared with the server. `updatedAt` on a dirty row is only the phone's
+  own bookkeeping (push order, "did it change while being pushed"). The server stamps `updated_at`
+  itself, and a clean local row takes whatever the server returns, even with an "older" stamp.
+- The rule is **last push wins, for the whole row**, not last edit and not per field. A phone that
+  was offline for a week and then syncs overwrites newer edits of the same row with its own, older
+  values, including columns it never touched. There is no merge and no warning.
+- Exception: **a delete is never undone by accident.** An update of a live row does not send
+  `deleted_at`, so editing a row the other phone deleted leaves it deleted (the edited values are
+  stored on the deleted row, and the editing phone then pulls the deletion). `deleted_at: null` is
+  sent only when the user tapped "Hoàn tác" (`restore`) on this phone and that has not been pushed
+  yet; such an undo also wins over a delete made meanwhile on the other phone.
+- A generated recurring item has an id derived from `ruleId|date`, so both phones create the same
+  row. A copy nobody touched on this phone only ever inserts; if the server already has it, the
+  server's version (edited or deleted) replaces it. A copy edited or deleted before its first push
+  follows the rules above.
+- Two budgets for the same category: the one already on the server is kept.
+
+### First login
+
+The binding (user id, household id, finished) is stored in the local database next to the data, so
+an evicted database onboards again, and data that belongs to another account is refused
+(`account_mismatch`) as long as that data exists.
+
+- A local category matching a household category by `(kind, name)` is merged into it, and local
+  entries are rewritten to the household's id. For custom categories the household's icon, colour,
+  order and visibility are kept.
+- Changes made to a default category before logging in are carried over only where the household
+  has not made its own: icon, colour and hidden while the household still has the default value;
+  order only while no default has been reordered; a delete only while that category is untouched
+  and the household has no transactions, budgets or rules at all. Otherwise the household wins.
+- An unmatched local category is dropped only if the household already has categories and it is a
+  default (same name, icon, colour, order, visibility, not deleted) that nothing local uses: the
+  household renamed or deleted it. Everything else is pushed as new.
+- Limit: a **renamed** default cannot be told apart from a custom category, so it is pushed as new
+  and the household keeps the default with the original name too.
 
 ## Testing
 

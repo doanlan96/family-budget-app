@@ -5,7 +5,7 @@
  */
 import type { BudgetRow, CategoryRow, RecurringRuleRow, TransactionRow } from '../../types/database'
 import type { Budget, Category, RecurringRule, RowOf, TableName, Transaction } from '../types'
-import { RemoteError, type RemoteScope } from './types'
+import { RemoteError, type RemoteScope, type RowUpdate } from './types'
 
 export const TABLE_COLUMNS: Record<TableName, string> = {
   categories:
@@ -173,8 +173,17 @@ export function toInsert<T extends TableName>(
  * `id`, `household_id`, `created_by`, a category's `kind`, a transaction's recurring columns.
  * Sending any of them would be rejected by the database (and `created_by` could never match when
  * the row was authored by the spouse).
+ *
+ * `deleted_at` is sent to delete, or to undo a delete the user made on this phone. A live row
+ * pushed for any other reason leaves it out, so it cannot revive what the other phone deleted.
  */
-export function toUpdate<T extends TableName>(table: T, row: RowOf[T]): Payload {
+export function toUpdate<T extends TableName>(table: T, row: RowUpdate<T>): Payload {
+  const isDeletionSent = row.deletedAt !== null || row.isRestore === true
+  const payload = updateColumns(table, row)
+  return isDeletionSent ? { ...payload, deleted_at: row.deletedAt } : payload
+}
+
+function updateColumns<T extends TableName>(table: T, row: RowOf[T]): Payload {
   switch (table) {
     case 'categories': {
       const c = row as Category
@@ -184,7 +193,6 @@ export function toUpdate<T extends TableName>(table: T, row: RowOf[T]): Payload 
         color: c.color,
         sort_order: c.sortOrder,
         hidden: c.hidden,
-        deleted_at: c.deletedAt,
       }
     }
     case 'transactions': {
@@ -195,12 +203,11 @@ export function toUpdate<T extends TableName>(table: T, row: RowOf[T]): Payload 
         category_id: t.categoryId,
         occurred_on: t.occurredOn,
         note: t.note,
-        deleted_at: t.deletedAt,
       }
     }
     case 'budgets': {
       const b = row as Budget
-      return { category_id: b.categoryId, limit_vnd: b.limitVnd, deleted_at: b.deletedAt }
+      return { category_id: b.categoryId, limit_vnd: b.limitVnd }
     }
     default: {
       const r = row as RecurringRule
@@ -213,7 +220,6 @@ export function toUpdate<T extends TableName>(table: T, row: RowOf[T]): Payload 
         start_on: r.startOn,
         end_on: r.endOn,
         active: r.active,
-        deleted_at: r.deletedAt,
       }
     }
   }

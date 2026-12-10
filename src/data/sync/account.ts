@@ -17,6 +17,7 @@ import {
   type SignUpInput,
 } from '../remote/types'
 import type { LedgerStorage } from '../storage'
+import type { Uuid } from '../types'
 import { SyncEngine, type SyncEngineOptions } from './engine'
 import { type BindingStore, onboardLocalData } from './onboarding'
 import { type ThemeBinding, ThemeSync } from './themeSync'
@@ -36,6 +37,8 @@ export interface AccountState {
   household: HouseholdInfo | null
   /** Why `restoring` / `onboarding` is stuck, or why the session ended. Cleared on the next success. */
   error: RemoteError | null
+  /** Whose data this device holds; `null` before the first login. */
+  boundUserId: Uuid | null
 }
 
 export interface AccountServiceOptions {
@@ -51,7 +54,13 @@ export interface AccountServiceOptions {
 
 type Listener<T> = (value: T) => void
 
-const INITIAL: AccountState = { phase: 'unconfigured', user: null, household: null, error: null }
+const INITIAL: AccountState = {
+  phase: 'unconfigured',
+  user: null,
+  household: null,
+  error: null,
+  boundUserId: null,
+}
 
 export class AccountService {
   private state: AccountState
@@ -112,6 +121,7 @@ export class AccountService {
     if (!remote) return Promise.resolve()
     this.listenOnce(remote)
     return this.enqueue(async () => {
+      await this.refreshBinding()
       try {
         const user = await remote.getSession()
         if (!user) return this.setState({ phase: 'signed-out', user: null, error: null })
@@ -302,6 +312,10 @@ export class AccountService {
   /** A session exists: find the household and either wait for the user to create one or go live. */
   private async enterSession(user: RemoteUser): Promise<void> {
     const remote = this.requireRemote()
+    // Another user: the previous engine must not run another cycle with the new session.
+    const previous = this.state.user
+    if (previous && previous.id !== user.id) await this.stopEngine()
+    await this.refreshBinding()
     this.setState({ user, phase: 'onboarding', error: null })
     try {
       const household = await remote.loadHousehold()
@@ -322,18 +336,14 @@ export class AccountService {
     this.setState({ user, household, phase: 'onboarding', error: null })
     const scope = { householdId: household.id, userId: user.id }
     try {
-      await onboardLocalData({
-        store,
-        remote,
-        scope,
-        householdCreatedBy: household.createdBy,
-        binding,
-      })
+      await this.stopEngine()
+      await onboardLocalData({ store, remote, scope, binding })
+      await this.refreshBinding()
     } catch (error) {
+      await this.refreshBinding()
       this.setState({ error: this.asRemoteError(error) })
       throw error
     }
-    await this.stopEngine()
     const themeSync = new ThemeSync(remote, user.id, theme)
     themeSync.attach()
     this.themeSync = themeSync
@@ -353,6 +363,15 @@ export class AccountService {
     })
     this.setState({ phase: 'ready' })
     this.engine.start()
+  }
+
+  private async refreshBinding(): Promise<void> {
+    try {
+      const bound = await this.opts.binding.read()
+      this.setState({ boundUserId: bound?.userId ?? null })
+    } catch {
+      // Unreadable storage: onboarding reads it again and reports the failure there.
+    }
   }
 
   /** The engine got an auth error: is the session really gone (expired for good) or just refused? */

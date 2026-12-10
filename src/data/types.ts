@@ -23,7 +23,7 @@ export type Frequency = 'weekly' | 'monthly' | 'yearly'
 
 /** Fields every synced row has. */
 export interface SyncMeta {
-  /** Set by the local store on every write (and by the server on pull). Used for last-write-wins. */
+  /** Set by the local store on every write; the server's stamp replaces it on pull. */
   updatedAt: IsoTimestamp
   /** Soft delete. Deleted rows stay in the store so the delete can sync; reads hide them. */
   deletedAt: IsoTimestamp | null
@@ -157,6 +157,17 @@ export interface LedgerRepository {
 export interface PendingChange<T extends TableName = TableName> {
   table: T
   row: RowOf[T]
+  /** The user undid a delete on this phone: only then may a push clear `deletedAt` on the server. */
+  isRestore?: boolean
+  /** A generated recurring item nobody touched here: it must never overwrite the server's copy. */
+  isUntouchedOccurrence?: boolean
+}
+
+/** Which (user, household) the local data belongs to, and whether onboarding finished. */
+export interface SyncBinding {
+  userId: Uuid
+  householdId: Uuid
+  isDone: boolean
 }
 
 /**
@@ -169,12 +180,16 @@ export interface SyncPort {
   /** After a successful push: clear the dirty flag unless the row changed again meanwhile. */
   markPushed(table: TableName, id: Uuid, pushedUpdatedAt: IsoTimestamp): Promise<void>
   /**
-   * Apply rows pulled from the server. Last write wins by `updatedAt`, except a row that is still
-   * dirty locally is kept (it will be pushed next). Emits a `remote` ChangeEvent.
+   * Apply rows pulled from the server. The server is authoritative for clean rows (phone clocks are
+   * never compared with it); a row that is still dirty locally is kept (it will be pushed next).
+   * A clean row with the same instant is left alone. Emits a `remote` ChangeEvent.
    */
   applyRemote<T extends TableName>(table: T, rows: RowOf[T][]): Promise<void>
   getCursor(table: TableName): Promise<IsoTimestamp | null>
   setCursor(table: TableName, cursor: IsoTimestamp): Promise<void>
+  /** Stored with the data, so both survive or vanish together. `null` before the first login. */
+  getBinding(): Promise<SyncBinding | null>
+  setBinding(binding: SyncBinding): Promise<void>
   /** Rewrites `createdBy: null` to the real user id once the user logs in. */
   adoptLocalAuthor(userId: Uuid): Promise<void>
   /**

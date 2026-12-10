@@ -71,11 +71,20 @@ export interface Phone {
 
 let phoneCounter = 0
 
-/** A phone with its own local store (default categories seeded, like a first run) and connection. */
-export async function createPhone(world: World, label: string): Promise<Phone> {
+/**
+ * A phone with its own local store (default categories seeded, like a first run) and connection.
+ * `skewMs` is how far this phone's clock is ahead of the server's.
+ */
+export async function createPhone(
+  world: World,
+  label: string,
+  options: { skewMs?: number } = {},
+): Promise<Phone> {
   phoneCounter += 1
   const prefix = `${String(phoneCounter).padStart(8, '0')}-0000-4000-8000-`
-  const repo = new MemoryRepository({ clock: world.clock.clock, newId: createIdSequence(prefix) })
+  const skewMs = options.skewMs ?? 0
+  const clock = (): Date => new Date(world.clock.clock().getTime() + skewMs)
+  const repo = new MemoryRepository({ clock, newId: createIdSequence(prefix) })
   await repo.seedDefaultCategories(
     buildDefaultCategories(createIdSequence(`${label.length}ca00000-0000-4000-8000-`)),
   )
@@ -107,13 +116,12 @@ export async function signUpAndJoin(phone: Phone, email: string, code: string): 
   phone.scope = { householdId, userId: user.id }
 }
 
-export async function onboard(phone: Phone, householdCreatedBy: string): Promise<void> {
+export async function onboard(phone: Phone): Promise<void> {
   if (!phone.scope) throw new Error('no scope')
   await onboardLocalData({
     store: phone.repo,
     remote: phone.remote,
     scope: phone.scope,
-    householdCreatedBy,
     binding: createMemoryBinding(),
   })
 }
@@ -141,8 +149,8 @@ export async function createCouple(
   const b = await createPhone(world, 'b')
   const code = await signUpAndCreateHousehold(a, 'a@example.com')
   await signUpAndJoin(b, 'b@example.com', code)
-  await onboard(a, a.user?.id ?? '')
-  await onboard(b, a.user?.id ?? '')
+  await onboard(a)
+  await onboard(b)
   createEngine(a)
   createEngine(b)
   return { a, b, householdId: a.scope?.householdId ?? '' }

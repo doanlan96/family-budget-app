@@ -10,7 +10,8 @@
  *    which is exactly what PostgREST does
  *
  * What it does NOT reproduce: GoTrue, PostgREST itself (URL/filters, schema exposure), the
- * Supabase-specific roles (supabase_admin, supabase_auth_admin), extensions, Realtime.
+ * Supabase-specific roles (supabase_admin, supabase_auth_admin), extensions, the Realtime service
+ * (only its publication exists, so migrations can add tables to it).
  * Migrations run as PGlite's superuser (`postgres`), like the Supabase SQL editor.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -58,6 +59,9 @@ $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid(), auth.role(), auth.jwt() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+
+-- Supabase ships this publication empty; Realtime streams the tables added to it
+create publication supabase_realtime;
 
 -- Supabase's defaults: new objects in public go to all API roles
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

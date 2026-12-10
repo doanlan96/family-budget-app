@@ -5,8 +5,9 @@
  * Rules (docs/DATA-LAYER.md "Sync (phase 2)"):
  * - Push first, then pull. Dirty rows go oldest first, but parents before children (categories,
  *   rules, budgets, then transactions) so foreign keys hold.
- * - New rows are inserted with `ignoreDuplicates`; a row the server already has is updated.
- *   Deletes are updates of `deletedAt`.
+ * - New rows are inserted with `ignoreDuplicates`; a row the server already has is updated (the
+ *   whole row: last PUSH wins). Deletes are updates of `deletedAt`, and only an explicit undo on
+ *   this phone clears it again.
  * - Pull is per table, from the stored cursor MINUS a safety overlap, paged by (updatedAt, id), so
  *   equal timestamps are never skipped. `applyRemote` keeps dirty rows and is idempotent, so
  *   re-reading the overlap is harmless.
@@ -23,6 +24,7 @@ import {
   RemoteError as RemoteErrorClass,
   type RemotePort,
   type RemoteScope,
+  type RowUpdate,
 } from '../remote/types'
 import type { LedgerStorage } from '../storage'
 import { compareTimestamps } from '../timestamps'
@@ -397,37 +399,43 @@ export class SyncEngine {
     }
   }
 
-  private async pushRow({ table, row }: PendingChange): Promise<void> {
+  private async pushRow(change: PendingChange): Promise<void> {
     const { store } = this.opts
-    const outcome = await this.upsertRow(table, row)
+    const { table, row } = change
+    const outcome = await this.upsertRow(change)
     if (outcome === 'discarded') return
     this.known.add(keyOf(table, row.id))
     await store.markPushed(table, row.id, row.updatedAt)
   }
 
-  /** 'discarded': the local row was a duplicate of one the server has, and was dropped locally. */
-  private async upsertRow(
-    table: TableName,
-    row: RowOf[TableName],
-  ): Promise<'pushed' | 'discarded'> {
+  /** 'discarded': the server's row replaced ours locally, nothing of ours was sent. */
+  private async upsertRow(change: PendingChange): Promise<'pushed' | 'discarded'> {
     const { remote, scope } = this.opts
+    const { table, row, isRestore, isUntouchedOccurrence = false } = change
+    const update = { ...row, isRestore }
     const key = keyOf(table, row.id)
-    if (this.known.has(key)) {
-      if (await remote.pushUpdate(scope, table, row)) return 'pushed'
+    // An untouched generated item only ever inserts: it never updates what the server has.
+    if (this.known.has(key) && !isUntouchedOccurrence) {
+      if (await remote.pushUpdate(scope, table, update)) return 'pushed'
       this.known.delete(key)
     }
-    if (isOccurrence(table, row)) return this.pushOccurrence(row)
+    if (isOccurrence(table, row)) {
+      return this.pushOccurrence({ ...row, isRestore }, isUntouchedOccurrence)
+    }
     if (await remote.pushNew(scope, table, row)) return 'pushed'
-    if (await remote.pushUpdate(scope, table, row)) return 'pushed'
+    if (await remote.pushUpdate(scope, table, update)) return 'pushed'
     // Neither inserted nor found: the server and we disagree. Try again next cycle.
     throw new RemoteErrorClass('retryable', 'unknown')
   }
 
   /**
-   * Another phone may have generated the same (rule, date) first: then ours is the duplicate, and
-   * the server's row replaces it locally.
+   * Another phone may have generated the same (rule, date) first, under the same id. If ours was
+   * never touched, the server's row replaces it; a local edit or delete is pushed like any other.
    */
-  private async pushOccurrence(row: Transaction): Promise<'pushed' | 'discarded'> {
+  private async pushOccurrence(
+    row: RowUpdate<'transactions'>,
+    isUntouched: boolean,
+  ): Promise<'pushed' | 'discarded'> {
     const { remote, scope, store } = this.opts
     if (await remote.pushOccurrence(scope, row)) return 'pushed'
     const { recurringRuleId, recurringDate } = row
@@ -436,7 +444,7 @@ export class SyncEngine {
     }
     const existing = await remote.fetchOccurrence(scope, recurringRuleId, recurringDate)
     if (!existing) throw new RemoteErrorClass('retryable', 'unknown')
-    if (existing.id === row.id) {
+    if (existing.id === row.id && !isUntouched) {
       if (await remote.pushUpdate(scope, 'transactions', row)) return 'pushed'
       throw new RemoteErrorClass('retryable', 'unknown')
     }

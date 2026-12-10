@@ -616,15 +616,17 @@ describe.each(implementations)('$name contract', ({ create }) => {
       ])
     })
 
-    it('last write wins: newer replaces a clean row, older and equal are ignored', async () => {
+    it('the server wins over a clean row, whatever the stamps say; equal is a no-op', async () => {
       const { repo } = await create()
       await repo.applyRemote('categories', [remoteCategory()])
       await repo.applyRemote('categories', [
         remoteCategory({ name: 'Cũ hơn', updatedAt: '2026-12-09T04:00:00.000Z' }),
       ])
-      expect((await repo.listCategories())[0]?.name).toBe('Từ máy chủ')
-      await repo.applyRemote('categories', [remoteCategory({ name: 'Bằng nhau' })])
-      expect((await repo.listCategories())[0]?.name).toBe('Từ máy chủ')
+      expect((await repo.listCategories())[0]?.name).toBe('Cũ hơn')
+      await repo.applyRemote('categories', [
+        remoteCategory({ name: 'Bằng nhau', updatedAt: '2026-12-09T04:00:00+00:00' }),
+      ])
+      expect((await repo.listCategories())[0]?.name).toBe('Cũ hơn')
       await repo.applyRemote('categories', [
         remoteCategory({ name: 'Mới hơn', updatedAt: '2026-12-09T06:00:00+00:00' }),
       ])
@@ -691,6 +693,58 @@ describe.each(implementations)('$name contract', ({ create }) => {
       ])
       const cat = await repo.createCategory(makeCategory())
       expect(cat.updatedAt).toBe('2026-12-09T03:00:00.000Z')
+    })
+  })
+
+  describe('sync port: pending flags and binding', () => {
+    const generated = (categoryId: string) =>
+      makeTransaction(categoryId, { recurringRuleId: 'rule-1', recurringDate: '2026-12-01' })
+
+    it('marks a generated occurrence as untouched until the user changes it', async () => {
+      const { repo } = await create()
+      const cat = await seedFood(repo)
+      const row = await repo.createRecurringOccurrence(generated(cat.id))
+      await repo.adoptLocalAuthor('user-1')
+      const flagsOf = async () => (await repo.pendingChanges()).find((p) => p.row.id === row?.id)
+      expect((await flagsOf())?.isUntouchedOccurrence).toBe(true)
+      await repo.updateTransaction(row?.id ?? '', { note: 'x' })
+      expect((await flagsOf())?.isUntouchedOccurrence).toBeUndefined()
+      expect((await flagsOf())?.row).not.toHaveProperty('_generated')
+    })
+
+    it('derives the same valid UUID for the same (rule, date)', async () => {
+      const first = await create()
+      const second = await create()
+      const ids: string[] = []
+      for (const { repo } of [first, second]) {
+        const cat = await seedFood(repo)
+        ids.push((await repo.createRecurringOccurrence(generated(cat.id)))?.id ?? '')
+      }
+      expect(ids[0]).toBe(ids[1])
+      expect(ids[0]).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      )
+    })
+
+    it('remembers an undo until it is pushed', async () => {
+      const { repo } = await create()
+      const cat = await seedFood(repo)
+      const tx = await repo.createTransaction(makeTransaction(cat.id))
+      await repo.remove('transactions', tx.id)
+      await repo.restore('transactions', tx.id)
+      const edited = await repo.updateTransaction(tx.id, { note: 'y' })
+      const flagsOf = async () => (await repo.pendingChanges()).find((p) => p.row.id === tx.id)
+      expect((await flagsOf())?.isRestore).toBe(true)
+      await repo.markPushed('transactions', tx.id, edited.updatedAt)
+      await repo.updateTransaction(tx.id, { note: 'z' })
+      expect((await flagsOf())?.isRestore).toBeUndefined()
+    })
+
+    it('stores the sync binding', async () => {
+      const { repo } = await create()
+      expect(await repo.getBinding()).toBeNull()
+      await repo.setBinding({ userId: 'u', householdId: 'h', isDone: false })
+      expect(await repo.getBinding()).toEqual({ userId: 'u', householdId: 'h', isDone: false })
     })
   })
 

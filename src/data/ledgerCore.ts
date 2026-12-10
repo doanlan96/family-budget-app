@@ -10,7 +10,7 @@
 import { type Clock, systemClock } from '../domain/dates'
 import { type Backend, type BackendTx, type Rec, TABLES, toRec, toRow } from './backend'
 import { DataError, toDataError } from './errors'
-import { type IdGenerator, newUuid } from './ids'
+import { type IdGenerator, newUuid, occurrenceId } from './ids'
 import { compareBudgets, compareCategories, compareRules, compareTransactions } from './sorting'
 import type { LedgerStorage } from './storage'
 import { compareTimestamps, timestampMs } from './timestamps'
@@ -24,6 +24,7 @@ import type {
   PendingChange,
   RecurringRule,
   RowOf,
+  SyncBinding,
   TableName,
   Transaction,
   Uuid,
@@ -51,6 +52,7 @@ interface WriteContext {
 
 const LAST_STAMP_KEY = 'lastStamp'
 const SEEDED_KEY = 'seeded'
+const BINDING_KEY = 'binding'
 
 /** Fields a caller may change through `update*`. Ids, sync fields and immutable columns are not here. */
 const CATEGORY_PATCH_KEYS: readonly (keyof Category)[] = [
@@ -309,7 +311,8 @@ export class LedgerCore implements LedgerStorage {
       if (!rec) throw new DataError('not_found')
       if (rec.deletedAt !== null) return
       const stamp = ctx.stamp()
-      await ctx.tx.put(table, { ...rec, updatedAt: stamp, deletedAt: stamp, _dirty: 1 })
+      const next = { ...toRow(rec), updatedAt: stamp, deletedAt: stamp }
+      await ctx.tx.put(table, toRec(next, 1))
       ctx.events.push({ table, ids: [id], origin: 'local' })
     })
   }
@@ -319,23 +322,29 @@ export class LedgerCore implements LedgerStorage {
       const rec = await ctx.tx.get(table, id)
       if (!rec) throw new DataError('not_found')
       if (rec.deletedAt === null) return
-      const restored = { ...rec, updatedAt: ctx.stamp(), deletedAt: null }
+      const restored = { ...toRow(rec), updatedAt: ctx.stamp(), deletedAt: null }
       if (table === 'budgets') await this.assertSingleBudget(ctx.tx, restored as Budget)
-      await ctx.tx.put(table, { ...restored, _dirty: 1 })
+      await ctx.tx.put(table, { ...toRec(restored, 1), _restored: 1 })
       ctx.events.push({ table, ids: [id], origin: 'local' })
     })
   }
 
   createRecurringOccurrence(input: NewRow<Transaction>): Promise<Transaction | null> {
     return this.write(async (ctx) => {
-      const row = this.buildTransaction(ctx, input)
+      const { recurringRuleId: ruleId, recurringDate: date } = input
+      // Both phones give the same occurrence the same id, so ordinary conflict handling applies.
+      const derived = ruleId && date ? occurrenceId(ruleId, date) : undefined
+      const row = this.buildTransaction(ctx, { ...input, id: input.id ?? derived })
       validateTransaction(row)
       if (row.recurringRuleId === null) {
         throw new DataError('invalid_recurrence', { field: 'recurringRuleId' })
       }
       if (await this.occurrenceExists(ctx.tx, row)) return null
       await this.checkCategory(ctx.tx, row.categoryId, row.kind)
-      return this.insert(ctx, 'transactions', row)
+      if (await ctx.tx.get('transactions', row.id)) throw new DataError('duplicate_id')
+      await ctx.tx.put('transactions', { ...toRec<'transactions'>(row, 1), _generated: 1 })
+      ctx.events.push({ table: 'transactions', ids: [row.id], origin: 'local' })
+      return row
     })
   }
 
@@ -385,7 +394,7 @@ export class LedgerCore implements LedgerStorage {
       const dirty = await tx.dirty()
       const order = (table: TableName): number => TABLES.indexOf(table)
       return dirty
-        .map(({ table, rec }) => ({ table, row: toRow(rec) }) as PendingChange)
+        .map(({ table, rec }) => toPendingChange(table, rec))
         .sort(
           (a, b) =>
             compareTimestamps(a.row.updatedAt, b.row.updatedAt) ||
@@ -401,7 +410,7 @@ export class LedgerCore implements LedgerStorage {
       // A row edited again since the push snapshot has a newer updatedAt: it stays dirty.
       if (!rec || rec._dirty === 0) return
       if (compareTimestamps(rec.updatedAt, pushedUpdatedAt) !== 0) return
-      await ctx.tx.put(table, { ...rec, _dirty: 0 })
+      await ctx.tx.put(table, toRec(toRow(rec), 0))
     })
   }
 
@@ -411,9 +420,10 @@ export class LedgerCore implements LedgerStorage {
       for (const row of rows) {
         assertRemoteRow(row)
         const existing = await ctx.tx.get(table, row.id)
+        // Server stamps and phone clocks are not comparable: an older stamp still wins here.
         const isKept =
           existing !== undefined &&
-          (existing._dirty === 1 || compareTimestamps(existing.updatedAt, row.updatedAt) >= 0)
+          (existing._dirty === 1 || compareTimestamps(existing.updatedAt, row.updatedAt) === 0)
         if (isKept) continue
         await ctx.tx.put(table, toRec<T>(row, 0))
         applied.push(row.id)
@@ -429,6 +439,14 @@ export class LedgerCore implements LedgerStorage {
 
   setCursor(table: TableName, cursor: IsoTimestamp): Promise<void> {
     return this.write((ctx) => ctx.tx.setMeta(`cursor:${table}`, cursor))
+  }
+
+  getBinding(): Promise<SyncBinding | null> {
+    return this.read(async (tx) => parseBinding(await tx.getMeta(BINDING_KEY)))
+  }
+
+  setBinding(binding: SyncBinding): Promise<void> {
+    return this.write((ctx) => ctx.tx.setMeta(BINDING_KEY, JSON.stringify(binding)))
   }
 
   adoptLocalAuthor(userId: Uuid): Promise<void> {
@@ -550,7 +568,10 @@ export class LedgerCore implements LedgerStorage {
     table: T,
     row: RowOf[T],
   ): Promise<RowOf[T]> {
-    await ctx.tx.put(table, toRec<T>(row, 1))
+    const isRestored = (await ctx.tx.get(table, row.id))?._restored === 1
+    const rec = toRec<T>(row, 1)
+    // An edit after an undo must not forget the undo before it has been pushed.
+    await ctx.tx.put(table, isRestored ? { ...rec, _restored: 1 } : rec)
     ctx.events.push({ table, ids: [row.id], origin: 'local' })
     return row
   }
@@ -619,4 +640,23 @@ export class LedgerCore implements LedgerStorage {
 
 function toOptionalRow(rec: Rec<'categories'> | undefined): Category | undefined {
   return rec ? toRow(rec) : undefined
+}
+
+function toPendingChange(table: TableName, rec: Rec): PendingChange {
+  const change: PendingChange = { table, row: toRow(rec) }
+  if (rec._restored === 1) change.isRestore = true
+  if (rec._generated === 1) change.isUntouchedOccurrence = true
+  return change
+}
+
+function parseBinding(raw: string | undefined): SyncBinding | null {
+  if (raw === undefined) return null
+  try {
+    const { userId, householdId, isDone } = JSON.parse(raw) as Partial<SyncBinding>
+    const isValid =
+      typeof userId === 'string' && typeof householdId === 'string' && typeof isDone === 'boolean'
+    return isValid ? { userId, householdId, isDone } : null
+  } catch {
+    return null
+  }
 }

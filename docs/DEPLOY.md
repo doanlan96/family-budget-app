@@ -57,7 +57,14 @@ you both install the app (an app installed from `*.pages.dev` has to be reinstal
 ## 3. Supabase
 
 Database, row-level security and the Supabase project setup are described in
-[`docs/DATABASE.md`](./DATABASE.md).
+[`docs/DATABASE.md`](./DATABASE.md). Apply all four files in `supabase/migrations/`, in name order.
+
+**Realtime (OWNER, check once).** The last migration adds `categories`, `transactions`, `budgets`,
+`recurring_rules`, `household_members` and `profiles` to the `supabase_realtime` publication.
+Confirm under Database > Publications > `supabase_realtime` that the six tables are listed, then
+test with two phones: an entry added on one should appear on the other within a couple of seconds
+without touching it. If it only appears after about 15 seconds or more, Realtime is not delivering
+and the app is falling back to polling.
 
 ## 4. Verify the install
 

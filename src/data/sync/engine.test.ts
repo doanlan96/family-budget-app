@@ -169,7 +169,7 @@ describe('pull pagination', () => {
     const world = createWorld({ strictlyIncreasing: false })
     const phone = await createPhone(world, 'p')
     await signUpAndCreateHousehold(phone, 'p@example.com')
-    await onboard(phone, phone.user?.id ?? '')
+    await onboard(phone)
     const householdId = phone.scope?.householdId ?? ''
     const cats = world.server.rows('categories', householdId)
     const cat = cats[0]
@@ -232,7 +232,7 @@ describe('recurring occurrence conflict', () => {
     const fromB = await b.repo.createRecurringOccurrence(
       makeTransaction(await firstExpenseCategory(b), input),
     )
-    expect(fromA?.id).not.toBe(fromB?.id)
+    expect(fromA?.id).toBe(fromB?.id)
     await a.engine?.syncNow() // A wins the race
     await b.engine?.syncNow() // B's push hits the unique pair
     const onB = await txOf(b)

@@ -16,11 +16,7 @@ import type {
 } from '../data/remote/types'
 import { type AccountPhase, AccountService, type AccountState } from '../data/sync/account'
 import type { SyncEngineOptions } from '../data/sync/engine'
-import {
-  type BindingStore,
-  createLocalStorageBinding,
-  createMemoryBinding,
-} from '../data/sync/onboarding'
+import { type BindingStore, createStoreBinding } from '../data/sync/onboarding'
 import type { EngineEnv } from '../data/sync/types'
 import type { Uuid } from '../data/types'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
@@ -68,12 +64,12 @@ export const useAuthStore = defineStore('auth', () => {
     () => !!user.value && !!boundUserId.value && boundUserId.value !== user.value.id,
   )
 
-  function apply(state: AccountState, binding: BindingStore): void {
+  function apply(state: AccountState): void {
     phase.value = state.phase
     user.value = state.user
     household.value = state.household
     error.value = state.error
-    boundUserId.value = binding.read()?.userId ?? null
+    boundUserId.value = state.boundUserId
     const selfId = boundUserId.value ?? state.user?.id ?? null
     const isOwnHousehold = state.household && selfId === state.user?.id
     setAuthorDirectory(
@@ -86,9 +82,8 @@ export const useAuthStore = defineStore('auth', () => {
     const theme = useThemeStore()
     await ledger.init()
     const fallbackRemote = supabase ? new SupabaseRemote(supabase) : null
-    // A memory-only ledger is re-seeded on every load, so its onboarding must rerun every time.
-    const binding =
-      options.binding ?? (ledger.persistent ? createLocalStorageBinding() : createMemoryBinding())
+    // The binding is stored with the data: a memory-only or evicted ledger onboards again.
+    const binding = options.binding ?? createStoreBinding(ledger.getRepository())
     const service = new AccountService({
       remote: options.remote === undefined ? fallbackRemote : options.remote,
       store: ledger.getRepository(),
@@ -105,8 +100,8 @@ export const useAuthStore = defineStore('auth', () => {
       env: options.env,
       engine: options.engine,
     })
-    service.subscribe((state) => apply(state, binding))
-    apply(service.getState(), binding)
+    service.subscribe(apply)
+    apply(service.getState())
     useSyncStore().attach(service)
     return service
   }

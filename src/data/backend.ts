@@ -12,8 +12,19 @@ export const TABLES = [
   'recurring_rules',
 ] as const satisfies readonly TableName[]
 
-/** A stored row: the domain row plus the sync flag. The flag is 0/1 because IndexedDB cannot index booleans. */
-export type Rec<T extends TableName = TableName> = RowOf[T] & { _dirty: 0 | 1 }
+/**
+ * Sync flags kept on the stored record only. `_dirty` is 0/1 because IndexedDB cannot index
+ * booleans. `_restored`: the user undid a delete and it has not been pushed. `_generated`: a
+ * recurring item nobody has changed. Both vanish on any plain `toRec` (push, pull, user edit),
+ * except that `LedgerCore.save` carries `_restored` over.
+ */
+export interface SyncFlags {
+  _dirty: 0 | 1
+  _restored?: 1
+  _generated?: 1
+}
+
+export type Rec<T extends TableName = TableName> = RowOf[T] & SyncFlags
 
 export interface DirtyRec {
   table: TableName
@@ -48,8 +59,8 @@ export function toRec<T extends TableName>(row: RowOf[T], dirty: 0 | 1): Rec<T> 
   return { ...row, _dirty: dirty }
 }
 
-/** Strips the sync flag: it is never exposed on domain rows. */
+/** Strips the sync flags: they are never exposed on domain rows. */
 export function toRow<T extends TableName>(rec: Rec<T>): RowOf[T] {
-  const { _dirty, ...row } = rec
+  const { _dirty, _restored, _generated, ...row } = rec
   return row as unknown as RowOf[T]
 }

@@ -32,6 +32,7 @@ import {
   type RemoteProfile,
   type RemoteScope,
   type RemoteUser,
+  type RowUpdate,
   type SignUpInput,
   type SignUpResult,
 } from './types'
@@ -585,7 +586,7 @@ export class FakeRemote implements RemotePort {
   async pushUpdate<T extends TableName>(
     scope: RemoteScope,
     table: T,
-    row: RowOf[T],
+    row: RowUpdate<T>,
   ): Promise<boolean> {
     await this.enter('pushUpdate', { table, id: row.id })
     if (!this.canUse(scope)) throw new RemoteError('auth', 'rls_violation')

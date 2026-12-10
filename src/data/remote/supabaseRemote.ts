@@ -24,6 +24,7 @@ import {
   type RemoteProfile,
   type RemoteScope,
   type RemoteUser,
+  type RowUpdate,
   type SignUpInput,
   type SignUpResult,
 } from './types'
@@ -281,7 +282,7 @@ export class SupabaseRemote implements RemotePort {
   async pushUpdate<T extends TableName>(
     scope: RemoteScope,
     table: T,
-    row: RowOf[T],
+    row: RowUpdate<T>,
   ): Promise<boolean> {
     const updated = await call<unknown[]>(() =>
       this.client

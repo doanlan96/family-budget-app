@@ -15,8 +15,9 @@ function randomBytes(): Uint8Array {
   return bytes
 }
 
-function uuidFromBytes(bytes: Uint8Array): Uuid {
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
+/** `version` is the RFC 9562 version nibble: 4 = random, 8 = custom (our name-based ids). */
+function uuidFromBytes(bytes: Uint8Array, version: 4 | 8): Uuid {
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | (version << 4)
   bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
   let out = ''
   bytes.forEach((byte, index) => {
@@ -31,5 +32,22 @@ export const newUuid: IdGenerator = () => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
-  return uuidFromBytes(randomBytes())
+  return uuidFromBytes(randomBytes(), 4)
+}
+
+const FNV_OFFSET = 0x6c62272e07bb014262b821756295c58dn
+const FNV_PRIME = 0x0000000001000000000000000000013bn
+
+/** FNV-1a, 128 bit. Not cryptographic: it only has to be stable and the same on every phone. */
+function hash128(text: string): Uint8Array {
+  let hash = FNV_OFFSET
+  for (const byte of new TextEncoder().encode(text)) {
+    hash = BigInt.asUintN(128, (hash ^ BigInt(byte)) * FNV_PRIME)
+  }
+  return Uint8Array.from({ length: 16 }, (_, i) => Number((hash >> BigInt(120 - i * 8)) & 0xffn))
+}
+
+/** The id of a generated recurring item: the same (rule, date) gives the same id everywhere. */
+export function occurrenceId(ruleId: Uuid, date: string): Uuid {
+  return uuidFromBytes(hash128(`${ruleId}|${date}`), 8)
 }
