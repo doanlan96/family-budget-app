@@ -1,1 +1,84 @@
-// Báo cáo screen (phase 5). Filled in below.
+// Báo cáo (phase 5): controls, the three chart cards, the saving sentence and the skeleton.
+// The charts themselves are styled in _charts.scss; the month stepper in _budget.scss.
+
+.report-controls {
+  display: grid;
+  gap: var(--s-1);
+  margin-bottom: var(--s-3);
+
+  .budget-month {
+    margin-bottom: 0;
+  }
+}
+
+.report-card {
+  padding: var(--s-4);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-3);
+
+    .seg {
+      width: 150px;
+    }
+  }
+
+  &__title {
+    font-size: var(--fs-callout);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__period {
+    margin-top: var(--s-1);
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+  }
+}
+
+.report-saving {
+  margin-top: var(--s-2);
+  font-size: var(--fs-footnote);
+  color: var(--text-2);
+  line-height: var(--lh-body);
+
+  strong {
+    color: var(--text);
+  }
+}
+
+.report-skeleton {
+  .report-card {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  &__title {
+    width: 45%;
+    height: 18px;
+  }
+
+  &__ring {
+    justify-self: center;
+    width: 180px;
+    height: 180px;
+    // A ring, like the donut it stands in for.
+    border-radius: 50%;
+    mask: radial-gradient(closest-side, transparent 68%, #000 69%);
+  }
+
+  &__row {
+    height: var(--hit);
+  }
+
+  &__plot {
+    height: 180px;
+  }
+}
+
+// Wide enough for a seven or eight digit amount, so the percent column lines up between rows.
+.report-card .legend__amt {
+  min-width: 6.5em;
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue'
 
-defineProps<{ label: string; isBusy: boolean }>()
+defineProps<{ label: string; isBusy: boolean; isNextDisabled?: boolean }>()
 const emit = defineEmits<{ shift: [delta: number] }>()
 </script>
 
@@ -11,7 +11,7 @@ const emit = defineEmits<{ shift: [delta: number] }>()
       <AppIcon name="chevL" />
     </button>
     <p class="budget-month__label" aria-live="polite">{{ label }}</p>
-    <button type="button" class="icon-btn" aria-label="Tháng sau" :disabled="isBusy" @click="emit('shift', 1)">
+    <button type="button" class="icon-btn" aria-label="Tháng sau" :disabled="isBusy || isNextDisabled" @click="emit('shift', 1)">
       <AppIcon name="chevR" />
     </button>
   </div>
