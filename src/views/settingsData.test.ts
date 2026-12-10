@@ -107,6 +107,14 @@ describe('Xoá toàn bộ dữ liệu', () => {
     expect(view.get('.confirm__msg').text()).toContain('Không xoá gì trên máy chủ')
   })
 
+  it('does not claim nothing is lost when the local database could not be opened', async () => {
+    await open()
+    // What the memory fallback reports: the store in use is not the one on disk.
+    account.ledger.persistent = false
+    await openDialog()
+    expect(view.get('.wipe__warning').text()).toContain('Không kiểm tra được')
+  })
+
   it('warns about changes the server does not have yet', async () => {
     await open()
     await signInLan()

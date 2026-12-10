@@ -23,6 +23,8 @@ export function useWipeDevice(): WipeDevice {
   const isWiping = ref(false)
 
   async function readUnsynced(): Promise<UnsyncedSummary> {
+    // The in-memory fallback cannot see what is in the real database, so claim nothing.
+    if (!ledger.persistent) return { isBound: false, count: null }
     try {
       const repository = ledger.getRepository()
       const isBound = (await repository.getBinding()) !== null
