@@ -12,6 +12,7 @@ Files:
 | `supabase/migrations/20261209000200_rls.sql`         | grants and Row Level Security policies            |
 | `supabase/migrations/20261209000300_functions.sql`   | signup trigger and the three RPCs                 |
 | `supabase/migrations/20261209000400_realtime.sql`    | adds the synced tables to the Realtime publication |
+| `supabase/migrations/20261211000100_newer_edit_and_generate_from.sql` | newer edit wins; `generate_from` on rules |
 | `supabase/optional/20261209000900_limit_signups.sql` | optional hardening, **not** applied automatically |
 | `supabase/tests/*.test.ts`                           | Vitest + PGlite tests (run by `pnpm test`)        |
 | `src/types/database.ts`                              | hand-written TypeScript types                     |
@@ -91,6 +92,7 @@ The invite code is 20 hex characters (80 random bits), valid 7 days, single use,
 2. `supabase/migrations/20261209000200_rls.sql`
 3. `supabase/migrations/20261209000300_functions.sql`
 4. `supabase/migrations/20261209000400_realtime.sql`
+5. `supabase/migrations/20261211000100_newer_edit_and_generate_from.sql`
 
 Do this **before** creating accounts (migration 3 also backfills profiles for any account that already exists).
 Check Table Editor: 8 tables, each showing "RLS enabled".
@@ -218,6 +220,8 @@ string from Project Settings > Database).
   and re-read the boundary instant (equal timestamps are possible). `updated_at` comes from the server clock, so a long
   transaction can in theory commit a slightly older stamp than one you already pulled; overlapping the cursor by a few
   seconds and de-duplicating by `id` is the safe pattern.
+- Send `edited_at` (when the person made the change) on insert and update: the server ignores an older
+  edit, except that a delete always applies.
 - Push, new rows: `insert` with your own UUID and your own `created_by`.
 - Push, existing rows: leave `deleted_at` out unless deleting or undoing a delete, so an old edit cannot revive a row
   (DATA-LAYER.md "Conflicts").

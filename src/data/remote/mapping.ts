@@ -14,7 +14,7 @@ export const TABLE_COLUMNS: Record<TableName, string> = {
     'id,household_id,kind,amount_vnd,category_id,occurred_on,note,created_by,created_at,updated_at,deleted_at,recurring_rule_id,recurring_date',
   budgets: 'id,household_id,category_id,limit_vnd,created_at,updated_at,deleted_at',
   recurring_rules:
-    'id,household_id,kind,amount_vnd,category_id,note,frequency,start_on,end_on,active,created_by,created_at,updated_at,deleted_at',
+    'id,household_id,kind,amount_vnd,category_id,note,frequency,start_on,end_on,generate_from,active,created_by,created_at,updated_at,deleted_at',
 }
 
 export const INVITE_COLUMNS = 'id,household_id,created_by,created_at,expires_at,used_by,used_at'
@@ -85,6 +85,7 @@ function ruleFromRemote(row: RecurringRuleRow): RecurringRule {
     frequency: row.frequency,
     startOn: row.start_on,
     endOn: row.end_on,
+    generateFrom: row.generate_from,
     active: row.active,
     createdBy: row.created_by,
     updatedAt: row.updated_at,
@@ -117,7 +118,13 @@ export function toInsert<T extends TableName>(
   row: RowOf[T],
   scope: RemoteScope,
 ): Payload {
-  const base = { id: row.id, household_id: scope.householdId, deleted_at: row.deletedAt }
+  const base = {
+    id: row.id,
+    household_id: scope.householdId,
+    deleted_at: row.deletedAt,
+    // A dirty row's `updatedAt` is when this phone made the edit.
+    edited_at: row.updatedAt,
+  }
   switch (table) {
     case 'categories': {
       const c = row as Category
@@ -161,6 +168,7 @@ export function toInsert<T extends TableName>(
         frequency: r.frequency,
         start_on: r.startOn,
         end_on: r.endOn,
+        generate_from: r.generateFrom ?? null,
         active: r.active,
         created_by: scope.userId,
       }
@@ -174,12 +182,14 @@ export function toInsert<T extends TableName>(
  * Sending any of them would be rejected by the database (and `created_by` could never match when
  * the row was authored by the spouse).
  *
+ * `edited_at` lets the server ignore an edit older than the one it already has.
+ *
  * `deleted_at` is sent to delete, or to undo a delete the user made on this phone. A live row
  * pushed for any other reason leaves it out, so it cannot revive what the other phone deleted.
  */
 export function toUpdate<T extends TableName>(table: T, row: RowUpdate<T>): Payload {
   const isDeletionSent = row.deletedAt !== null || row.isRestore === true
-  const payload = updateColumns(table, row)
+  const payload = { ...updateColumns(table, row), edited_at: row.updatedAt }
   return isDeletionSent ? { ...payload, deleted_at: row.deletedAt } : payload
 }
 
@@ -219,6 +229,7 @@ function updateColumns<T extends TableName>(table: T, row: RowOf[T]): Payload {
         frequency: r.frequency,
         start_on: r.startOn,
         end_on: r.endOn,
+        generate_from: r.generateFrom ?? null,
         active: r.active,
       }
     }

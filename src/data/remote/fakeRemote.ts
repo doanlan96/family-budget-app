@@ -18,6 +18,7 @@
 import type { ThemeSettings } from '../../theme/types'
 import { buildDefaultCategories } from '../defaultCategories'
 import { type IdGenerator, newUuid } from '../ids'
+import { compareTimestamps } from '../timestamps'
 import type { IsoTimestamp, RowOf, TableName, Uuid } from '../types'
 import { fromRemote, toInsert, toUpdate } from './mapping'
 import {
@@ -80,6 +81,16 @@ export interface FakeServerOptions {
 type Listener = {
   userId: Uuid
   deliver: (signal: ChangeSignal) => void
+}
+
+/** The `keep_newer_edit` trigger: an older edit changes nothing, except that it can still delete. */
+function keepNewerEdit(stored: ServerRow, incoming: ServerRow): ServerRow {
+  const isStale =
+    typeof stored.edited_at === 'string' &&
+    typeof incoming.edited_at === 'string' &&
+    compareTimestamps(incoming.edited_at, stored.edited_at) < 0
+  if (!isStale) return incoming
+  return { ...stored, deleted_at: stored.deleted_at ?? incoming.deleted_at }
 }
 
 function toIso(ms: number): IsoTimestamp {
@@ -562,6 +573,15 @@ export class FakeRemote implements RemotePort {
     }
   }
 
+  /** The server never trusts an edit time from the future. */
+  private clampEdit<R extends object>(row: R): R {
+    const { edited_at: editedAt } = row as { edited_at?: unknown }
+    const now = toIso(this.server.now())
+    return typeof editedAt === 'string' && compareTimestamps(editedAt, now) > 0
+      ? { ...row, edited_at: now }
+      : row
+  }
+
   async pushNew<T extends TableName>(
     scope: RemoteScope,
     table: T,
@@ -570,7 +590,7 @@ export class FakeRemote implements RemotePort {
     await this.enter('pushNew', { table, id: row.id })
     if (!this.canUse(scope)) throw new RemoteError('auth', 'rls_violation')
     const store = this.server.table(table)
-    const payload = toInsert(table, row, scope)
+    const payload = this.clampEdit(toInsert(table, row, scope))
     if (store.has(row.id)) return false
     this.assertValid(table, payload, scope)
     this.assertUnique(table, payload, scope)
@@ -592,7 +612,7 @@ export class FakeRemote implements RemotePort {
     if (!this.canUse(scope)) throw new RemoteError('auth', 'rls_violation')
     const existing = this.server.table(table).get(row.id)
     if (!existing || existing.household_id !== scope.householdId) return false
-    const next = { ...existing, ...toUpdate(table, row) }
+    const next = keepNewerEdit(existing, this.clampEdit({ ...existing, ...toUpdate(table, row) }))
     this.assertValid(table, next, scope)
     this.assertUnique(table, next, scope)
     this.server.table(table).set(row.id, { ...next, updated_at: this.server.stamp() })
@@ -603,7 +623,7 @@ export class FakeRemote implements RemotePort {
   async pushOccurrence(scope: RemoteScope, row: RowOf['transactions']): Promise<boolean> {
     await this.enter('pushOccurrence', { table: 'transactions', id: row.id })
     if (!this.canUse(scope)) throw new RemoteError('auth', 'rls_violation')
-    const payload = toInsert('transactions', row, scope)
+    const payload = this.clampEdit(toInsert('transactions', row, scope))
     const store = this.server.table('transactions')
     // ON CONFLICT (recurring_rule_id, recurring_date) DO NOTHING: the arbiter is checked first.
     const isTaken = [...store.values()].some(

@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { recordVisit } from './composables/useInstallBanner'
 import { useInstallPrompt } from './composables/useInstallPrompt'
+import { onDeviceWiped } from './data/wipeDevice'
 import { createAppRouter } from './router'
 import { useAuthStore } from './stores/auth'
 import { useLedgerStore } from './stores/ledger'
@@ -28,6 +29,9 @@ useOnboardingStore()
   .catch(() => undefined)
 
 app.mount('#app')
+
+// Another tab wiped this device: start over rather than keep showing deleted data.
+onDeviceWiped(() => window.location.replace(import.meta.env.BASE_URL))
 
 // Open the local ledger after the first paint. Screens render from `ready: false`; a storage
 // failure only sets `error` on the store, it never stops the app.

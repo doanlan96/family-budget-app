@@ -17,9 +17,25 @@ export function parseInviteCode(input: string): string {
   return (parts[parts.length - 1] ?? '').toLowerCase()
 }
 
-/** The code sits in the fragment, so it never reaches server logs or a referrer. */
-export function inviteLink(code: string): string {
-  return `${window.location.origin}/invite#${code}`
+/**
+ * Code and inviter name sit in the fragment, so they never reach server logs or a referrer. The
+ * name is only a greeting: whoever sends the link can write anything there.
+ */
+export function inviteLink(code: string, inviterName = ''): string {
+  const name = inviterName.replace(/[/#]/g, ' ').trim()
+  const from = name ? `from=${encodeURIComponent(name)}/` : ''
+  return `${window.location.origin}/invite#${from}${code}`
+}
+
+/** The inviter's name from a link or its fragment; empty when there is none. */
+export function parseInviterName(input: string): string {
+  const raw = /#from=([^/]+)\//.exec(input)?.[1] ?? ''
+  try {
+    return decodeURIComponent(raw).trim().slice(0, 60)
+  } catch {
+    // Already decoded by the router and holding a literal '%'.
+    return raw.trim().slice(0, 60)
+  }
 }
 
 export function readPendingInvite(): string {

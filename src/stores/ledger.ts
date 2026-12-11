@@ -381,6 +381,7 @@ export const useLedgerStore = defineStore('ledger', () => {
         frequency: input.frequency,
         startOn: input.startOn,
         endOn: input.endOn,
+        generateFrom: input.generateFrom,
         active: input.active,
       }
       const saved = existing

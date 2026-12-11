@@ -203,7 +203,11 @@ describe('RecurringEditView (edit)', () => {
     expect(text).toContain('Lưu lịch mới?')
     expect(text).toContain('không thêm lại các khoản trong quá khứ')
     expect(text).toContain('tính từ thứ ba, 5 tháng 1, 2027')
-    expect(h.ledger.rules.find((r) => r.id === id)?.startOn).toBe('2027-01-05')
+    // The typed start date stays; only generation is held back.
+    expect(h.ledger.rules.find((r) => r.id === id)).toMatchObject({
+      startOn: '2026-01-05',
+      generateFrom: '2026-12-09',
+    })
     await h.recurring.runDue()
     expect(await allDates(h)).toEqual(['2026-12-05'])
   })
@@ -223,7 +227,11 @@ describe('RecurringEditView (edit)', () => {
     await submit(h)
     const text = await confirmSheet(h)
     expect(text).toContain('Lưu và thêm 1 giao dịch')
-    expect(h.ledger.rules[0]).toMatchObject({ frequency: 'weekly', startOn: '2026-12-09' })
+    expect(h.ledger.rules[0]).toMatchObject({
+      frequency: 'weekly',
+      startOn: '2026-10-07',
+      generateFrom: '2026-12-09',
+    })
     h.fake.advance(7 * 24 * 60 * 60 * 1000)
     await h.recurring.runDue()
     expect(await allDates(h)).toEqual([

@@ -7,6 +7,22 @@ import { DB_NAME } from './indexedDbRepository'
 
 const END_SESSION_TIMEOUT_MS = 5000
 const DELETE_TIMEOUT_MS = 5000
+const WIPE_CHANNEL = 'so-nha-wiped'
+
+function announceWipe(): void {
+  if (typeof BroadcastChannel === 'undefined') return
+  const channel = new BroadcastChannel(WIPE_CHANNEL)
+  channel.postMessage('wiped')
+  channel.close()
+}
+
+/** Calls `listener` when the data on this device was wiped. Returns the unsubscribe. */
+export function onDeviceWiped(listener: () => void): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {}
+  const channel = new BroadcastChannel(WIPE_CHANNEL)
+  channel.onmessage = () => listener()
+  return () => channel.close()
+}
 
 export interface WipeDeviceOptions {
   /** Stops sync and signs out. A failure or a hang never blocks the wipe. */
@@ -35,5 +51,6 @@ export async function wipeDevice(options: WipeDeviceOptions): Promise<void> {
   // an offline sign-out could not remove.
   window.localStorage.clear()
   window.sessionStorage.clear()
+  announceWipe()
   reload()
 }

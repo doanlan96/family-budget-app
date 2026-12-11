@@ -83,6 +83,7 @@ export function validateRule(row: RecurringRule): void {
     throw new DataError('invalid_frequency', { field: 'frequency' })
   }
   checkDate(row.startOn, 'startOn')
+  if (row.generateFrom) checkDate(row.generateFrom, 'startOn')
   if (row.endOn === null) return
   checkDate(row.endOn, 'endOn')
   if (row.endOn < row.startOn) throw new DataError('invalid_range', { field: 'endOn' })

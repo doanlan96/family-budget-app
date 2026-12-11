@@ -110,7 +110,7 @@ describe('create account', () => {
     await button('Tạo link mời').trigger('click')
     await flushPromises()
     const link = view.get('.invite__link').text()
-    expect(link).toMatch(/\/invite#[0-9a-f]{20}$/)
+    expect(link).toMatch(/\/invite#from=[^/]+\/[0-9a-f]{20}$/)
     await button('Sao chép link').trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith(link)

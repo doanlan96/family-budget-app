@@ -57,7 +57,7 @@ you both install the app (an app installed from `*.pages.dev` has to be reinstal
 ## 3. Supabase
 
 Database, row-level security and the Supabase project setup are described in
-[`docs/DATABASE.md`](./DATABASE.md). Apply all four files in `supabase/migrations/`, in name order.
+[`docs/DATABASE.md`](./DATABASE.md). Apply all five files in `supabase/migrations/`, in name order.
 
 **Realtime (OWNER, check once).** The last migration adds `categories`, `transactions`, `budgets`,
 `recurring_rules`, `household_members` and `profiles` to the `supabase_realtime` publication.

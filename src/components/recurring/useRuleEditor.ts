@@ -3,7 +3,7 @@ import { useBackNavigation } from '@/composables/useBackNavigation'
 import { toDataError } from '@/data/errors'
 import type { Category, IsoDate, Kind, RecurringRule } from '@/data/types'
 import { addDays, formatDayLabel, today } from '@/domain/dates'
-import { nextRuns } from '@/domain/recurrence'
+import { nextRun, nextRuns } from '@/domain/recurrence'
 import { useLedgerStore } from '@/stores/ledger'
 import { useRecurringStore } from '@/stores/recurring'
 import {
@@ -15,7 +15,7 @@ import {
   toRuleInput,
   validateDraft,
 } from './ruleForm'
-import { isScheduleChanged, startFromToday } from './scheduleChange'
+import { isScheduleChanged } from './scheduleChange'
 
 const PREVIEW_COUNT = 3
 const LIST_ROUTE = '/recurring'
@@ -32,8 +32,8 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
   const isSaving = ref(false)
   const saveError = ref<string | null>(null)
   const missingCount = ref(0)
-  /** Set when saving moves the start date forward so that nothing in the past is created. */
-  const movedStartOn = ref<IsoDate | null>(null)
+  /** Set when saving skips past dates: the first date the new schedule will produce. */
+  const restartsOn = ref<IsoDate | null>(null)
   const isPastConfirmOpen = ref(false)
   const isDeleteOpen = ref(false)
 
@@ -70,9 +70,8 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     const stored = storedRule(current.id)
     const isRestarted =
       stored !== null && isScheduleChanged(rule, stored) && rule.startOn < todayDate.value
-    const startOn = isRestarted ? startFromToday(rule, todayDate.value) : rule.startOn
-    if (startOn === null) return []
-    return nextRuns({ ...rule, startOn }, previewAfter(todayDate.value), PREVIEW_COUNT)
+    const generateFrom = isRestarted ? todayDate.value : (stored?.generateFrom ?? null)
+    return nextRuns({ ...rule, generateFrom }, previewAfter(todayDate.value), PREVIEW_COUNT)
   })
 
   function scheduleOf(current: RuleDraft) {
@@ -136,8 +135,10 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     isSaving.value = true
     saveError.value = null
     try {
-      const startOn = movedStartOn.value ?? current.startOn
-      await ledger.saveRule(toRuleInput({ ...current, startOn }))
+      const input = toRuleInput(current)
+      await ledger.saveRule(
+        restartsOn.value === null ? input : { ...input, generateFrom: todayDate.value },
+      )
       isPastConfirmOpen.value = false
       await recurring.runDue()
       goBack()
@@ -154,22 +155,24 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     if (!current || isSaving.value) return
     isSubmitted.value = true
     if (Object.keys(liveErrors.value).length > 0) return
-    movedStartOn.value = null
+    restartsOn.value = null
     saveError.value = null
     const schedule = scheduleOf(current)
     if (await wouldBackfill(current)) {
-      movedStartOn.value = startFromToday({ ...schedule, active: true }, todayDate.value)
-      if (movedStartOn.value === null) {
+      const restarted = { ...schedule, active: true, generateFrom: todayDate.value }
+      restartsOn.value = nextRun(restarted, addDays(todayDate.value, -1))
+      if (restartsOn.value === null) {
         saveError.value = NO_DATE_LEFT
         return
       }
     }
-    const startOn = movedStartOn.value ?? current.startOn
+    const generateFrom =
+      restartsOn.value === null ? (storedRule(current.id)?.generateFrom ?? null) : todayDate.value
     missingCount.value = current.active
-      ? await recurring.countMissing({ ...schedule, startOn }, current.id)
+      ? await recurring.countMissing({ ...schedule, generateFrom }, current.id)
       : 0
     const isPastStart = missingCount.value > 0 && current.startOn < todayDate.value
-    if (movedStartOn.value !== null || isPastStart) {
+    if (restartsOn.value !== null || isPastStart) {
       isPastConfirmOpen.value = true
       return
     }
@@ -196,11 +199,11 @@ export function useRuleEditor(options: { ruleId: Ref<string | null>; initialKind
     const count = missingCount.value
     const addLabel = `Lưu và thêm ${count} giao dịch`
     const dayText = (date: IsoDate) => formatDayLabel(date, todayDate.value).toLowerCase()
-    if (movedStartOn.value !== null) {
+    if (restartsOn.value !== null) {
       const added = count > 0 ? ` Khi lưu, app sẽ thêm ngay ${count} giao dịch cho hôm nay.` : ''
       return {
         title: 'Lưu lịch mới?',
-        message: `Đổi lịch không thêm lại các khoản trong quá khứ. App chỉ tạo giao dịch từ hôm nay trở đi, tính từ ${dayText(movedStartOn.value)}.${added}`,
+        message: `Đổi lịch không thêm lại các khoản trong quá khứ. App chỉ tạo giao dịch từ hôm nay trở đi, tính từ ${dayText(restartsOn.value)}.${added}`,
         confirmLabel: count > 0 ? addLabel : 'Lưu lịch mới',
       }
     }

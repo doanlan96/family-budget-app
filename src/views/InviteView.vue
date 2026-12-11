@@ -15,6 +15,7 @@ import FormAlert from '@/components/account/FormAlert.vue'
 import {
   clearPendingInvite,
   parseInviteCode,
+  parseInviterName,
   readPendingInvite,
   SPENT_INVITE_TITLES,
   savePendingInvite,
@@ -31,6 +32,7 @@ const { isBusy, failure, problem, run } = useAccountAction()
 
 const linkCode = computed(() => parseInviteCode(route.hash))
 const input = ref('')
+const inviter = computed(() => parseInviterName(route.hash || input.value))
 const fields = reactive<NewAccount>({ displayName: '', email: '', password: '' })
 const errors = ref<NewAccountErrors>({})
 const codeError = ref<string | null>(null)
@@ -103,6 +105,7 @@ async function submit(): Promise<void> {
 
     <template v-else-if="isFormShown">
       <p class="auth__sub">
+        <template v-if="inviter">{{ inviter }} mời bạn. </template>
         Cả hai cùng ghi thu chi trong một cuốn sổ. Mọi thay đổi hiện trên máy của nhau.
       </p>
       <FormAlert v-if="problem" :message="problem" />

@@ -77,6 +77,8 @@ export interface RecurringRule extends SyncMeta {
   frequency: Frequency
   startOn: IsoDate
   endOn: IsoDate | null
+  /** Nothing is generated before this date (set when a schedule is changed). */
+  generateFrom?: IsoDate | null
   active: boolean
   createdBy: Uuid | null
 }
