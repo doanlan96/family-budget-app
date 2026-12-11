@@ -161,6 +161,8 @@ export interface PendingChange<T extends TableName = TableName> {
   row: RowOf[T]
   /** The user undid a delete on this phone: only then may a push clear `deletedAt` on the server. */
   isRestore?: boolean
+  /** An undo with no edit behind it: push `deletedAt: null` and nothing else. */
+  isRestoreOnly?: boolean
   /** A generated recurring item nobody touched here: it must never overwrite the server's copy. */
   isUntouchedOccurrence?: boolean
 }

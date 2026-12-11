@@ -420,6 +420,7 @@ export class FakeRemote implements RemotePort {
       }
       this.server.table('categories').set(row.id, {
         ...toInsert('categories', row, scope),
+        edited_at: toIso(this.server.now()),
         created_at: toIso(this.server.now()),
         updated_at: this.server.stamp(),
       })
@@ -620,7 +621,7 @@ export class FakeRemote implements RemotePort {
     return true
   }
 
-  async pushOccurrence(scope: RemoteScope, row: RowOf['transactions']): Promise<boolean> {
+  async pushOccurrence(scope: RemoteScope, row: RowUpdate<'transactions'>): Promise<boolean> {
     await this.enter('pushOccurrence', { table: 'transactions', id: row.id })
     if (!this.canUse(scope)) throw new RemoteError('auth', 'rls_violation')
     const payload = this.clampEdit(toInsert('transactions', row, scope))

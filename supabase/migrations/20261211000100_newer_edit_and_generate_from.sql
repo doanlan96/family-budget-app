@@ -4,10 +4,19 @@
 -- 2. recurring_rules.generate_from: nothing is generated before this date. A rescheduled rule keeps
 --    its start_on, so a rule on the 31st stays on the 31st.
 
-alter table public.categories add column edited_at timestamptz not null default clock_timestamp();
-alter table public.recurring_rules add column edited_at timestamptz not null default clock_timestamp();
-alter table public.transactions add column edited_at timestamptz not null default clock_timestamp();
-alter table public.budgets add column edited_at timestamptz not null default clock_timestamp();
+-- Rows that already exist get the epoch, so no edit still waiting on a phone looks older.
+alter table public.categories
+  add column edited_at timestamptz not null default 'epoch';
+alter table public.categories alter column edited_at set default clock_timestamp();
+alter table public.recurring_rules
+  add column edited_at timestamptz not null default 'epoch';
+alter table public.recurring_rules alter column edited_at set default clock_timestamp();
+alter table public.transactions
+  add column edited_at timestamptz not null default 'epoch';
+alter table public.transactions alter column edited_at set default clock_timestamp();
+alter table public.budgets
+  add column edited_at timestamptz not null default 'epoch';
+alter table public.budgets alter column edited_at set default clock_timestamp();
 
 alter table public.recurring_rules add column generate_from date;
 

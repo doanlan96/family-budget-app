@@ -321,7 +321,8 @@ export class LedgerCore implements LedgerStorage {
       if (rec.deletedAt !== null) return
       const stamp = ctx.stamp(rec.updatedAt)
       const next = { ...toRow(rec), updatedAt: stamp, deletedAt: stamp }
-      await ctx.tx.put(table, toRec(next, 1))
+      const isUnedited = rec._dirty === 0 || rec._noEdit === 1
+      await ctx.tx.put(table, { ...toRec(next, 1), ...(isUnedited ? { _noEdit: 1 } : {}) })
       ctx.events.push({ table, ids: [id], origin: 'local' })
     })
   }
@@ -333,7 +334,13 @@ export class LedgerCore implements LedgerStorage {
       if (rec.deletedAt === null) return
       const restored = { ...toRow(rec), updatedAt: ctx.stamp(rec.updatedAt), deletedAt: null }
       if (table === 'budgets') await this.assertSingleBudget(ctx.tx, restored as Budget)
-      await ctx.tx.put(table, { ...toRec(restored, 1), _restored: 1 })
+      // Nothing but the delete to undo: the push must not send this phone's old values.
+      const isUnedited = rec._dirty === 0 || rec._noEdit === 1
+      await ctx.tx.put(table, {
+        ...toRec(restored, 1),
+        _restored: 1,
+        ...(isUnedited ? { _noEdit: 1 } : {}),
+      })
       ctx.events.push({ table, ids: [id], origin: 'local' })
     })
   }
@@ -681,6 +688,7 @@ function toOptionalRow(rec: Rec<'categories'> | undefined): Category | undefined
 function toPendingChange(table: TableName, rec: Rec): PendingChange {
   const change: PendingChange = { table, row: toRow(rec) }
   if (rec._restored === 1) change.isRestore = true
+  if (rec._restored === 1 && rec._noEdit === 1) change.isRestoreOnly = true
   if (rec._generated === 1) change.isUntouchedOccurrence = true
   return change
 }

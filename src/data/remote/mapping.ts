@@ -108,6 +108,9 @@ export function fromRemote<T extends TableName>(table: T, raw: unknown): RowOf[T
   }
 }
 
+/** Older than any edit a person made: a generated item must never beat one. */
+const NEVER_EDITED = new Date(0).toISOString()
+
 /**
  * Columns for an INSERT of a row this client authored. `created_by` is always the signed-in user
  * (the insert policy demands it; a local `null` means "before login"). `updated_at` is never sent:
@@ -123,7 +126,7 @@ export function toInsert<T extends TableName>(
     household_id: scope.householdId,
     deleted_at: row.deletedAt,
     // A dirty row's `updatedAt` is when this phone made the edit.
-    edited_at: row.updatedAt,
+    edited_at: (row as RowUpdate<T>).isUntouched ? NEVER_EDITED : row.updatedAt,
   }
   switch (table) {
     case 'categories': {
@@ -188,6 +191,8 @@ export function toInsert<T extends TableName>(
  * pushed for any other reason leaves it out, so it cannot revive what the other phone deleted.
  */
 export function toUpdate<T extends TableName>(table: T, row: RowUpdate<T>): Payload {
+  // No `edited_at` either: the server keeps its own values and only revives the row.
+  if (row.isRestoreOnly) return { deleted_at: null }
   const isDeletionSent = row.deletedAt !== null || row.isRestore === true
   const payload = { ...updateColumns(table, row), edited_at: row.updatedAt }
   return isDeletionSent ? { ...payload, deleted_at: row.deletedAt } : payload
@@ -229,7 +234,8 @@ function updateColumns<T extends TableName>(table: T, row: RowOf[T]): Payload {
         frequency: r.frequency,
         start_on: r.startOn,
         end_on: r.endOn,
-        generate_from: r.generateFrom ?? null,
+        // Left out when this phone has never heard of the field, so it cannot erase it.
+        ...(r.generateFrom === undefined ? {} : { generate_from: r.generateFrom }),
         active: r.active,
       }
     }
