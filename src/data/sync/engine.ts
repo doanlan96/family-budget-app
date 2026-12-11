@@ -4,7 +4,7 @@
  *
  * Rules (docs/DATA-LAYER.md "Sync (phase 2)"):
  * - Push first, then pull. Dirty rows go oldest first, but parents before children (categories,
- *   rules, budgets, then transactions) so foreign keys hold.
+ *   rules, budgets, transactions, savings goals, then savings entries) so foreign keys hold.
  * - New rows are inserted with `ignoreDuplicates`; a row the server already has is updated (the
  *   whole row: last PUSH wins). Deletes are updates of `deletedAt`, and only an explicit undo on
  *   this phone clears it again.
@@ -52,6 +52,8 @@ const PUSH_ORDER: readonly TableName[] = [
   'recurring_rules',
   'budgets',
   'transactions',
+  'savings_goals',
+  'savings_entries',
 ]
 const PULL_ORDER: readonly TableName[] = PUSH_ORDER
 

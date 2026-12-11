@@ -76,6 +76,8 @@ describe('IndexedDbRepository', () => {
       'categories',
       'meta',
       'recurring_rules',
+      'savings_entries',
+      'savings_goals',
       'transactions',
     ])
     const tx = raw.transaction('transactions')
