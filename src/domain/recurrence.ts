@@ -12,6 +12,8 @@
  *   monthly  same day of month as startOn, clamped to the last day of a shorter month
  *   yearly   same month and day as startOn; Feb 29 becomes Feb 28 in a non-leap year
  *
+ * `generateFrom`, when set, hides everything before it without changing the rhythm of `startOn`.
+ *
  * `endOn` is inclusive. An inactive rule produces nothing. Every list is capped (see
  * `MAX_OCCURRENCES`) so a typo such as a start date in year 1000 cannot freeze the app.
  */
@@ -19,7 +21,10 @@ import type { Frequency, IsoDate, RecurringRule } from '../data/types'
 import { addDays, compareIso, daysInMonth, isIsoDate, parseIsoDate, weekdayOf } from './dates'
 
 /** The part of a rule the maths needs; a form draft satisfies it too. */
-export type RecurrenceRule = Pick<RecurringRule, 'frequency' | 'startOn' | 'endOn' | 'active'>
+export type RecurrenceRule = Pick<
+  RecurringRule,
+  'frequency' | 'startOn' | 'endOn' | 'active' | 'generateFrom'
+>
 
 /** At most this many dates come back from one `occurrencesBetween` call. */
 export const MAX_OCCURRENCES = 366
@@ -102,6 +107,12 @@ function laterOf(a: IsoDate, b: IsoDate): IsoDate {
   return compareIso(a, b) >= 0 ? a : b
 }
 
+/** The first date this rule may produce anything on or after. */
+function notBefore(rule: RecurrenceRule, from: IsoDate): IsoDate {
+  const floor = laterOf(from, rule.startOn)
+  return rule.generateFrom ? laterOf(floor, rule.generateFrom) : floor
+}
+
 function isUsable(rule: RecurrenceRule): boolean {
   return rule.active && isIsoDate(rule.startOn) && (rule.endOn === null || isIsoDate(rule.endOn))
 }
@@ -118,7 +129,7 @@ export function occurrencesBetween(
 ): IsoDate[] {
   if (!isUsable(rule) || !isIsoDate(from) || !isIsoDate(to)) return []
   const last = rule.endOn !== null && rule.endOn < to ? rule.endOn : to
-  const first = laterOf(from, rule.startOn)
+  const first = notBefore(rule, from)
   const cap = Math.max(0, Math.min(limit, MAX_OCCURRENCES))
   const found: IsoDate[] = []
   if (first > last) return found
@@ -141,7 +152,7 @@ export function nextRun(rule: RecurrenceRule, after: IsoDate): IsoDate | null {
 export function nextRuns(rule: RecurrenceRule, after: IsoDate, count: number): IsoDate[] {
   if (!isUsable(rule) || !isIsoDate(after) || count <= 0) return []
   const from = addDays(after, 1)
-  const first = laterOf(from, rule.startOn)
+  const first = notBefore(rule, from)
   const found: IsoDate[] = []
   let n = firstIndexOnOrAfter(rule, first)
   while (found.length < Math.min(count, MAX_OCCURRENCES)) {

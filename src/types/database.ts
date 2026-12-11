@@ -66,6 +66,7 @@ export interface CategoryRow {
   hidden: boolean
   created_at: IsoTimestamp
   updated_at: IsoTimestamp
+  edited_at: IsoTimestamp
   deleted_at: IsoTimestamp | null
 }
 
@@ -80,6 +81,7 @@ export interface TransactionRow {
   created_by: Uuid
   created_at: IsoTimestamp
   updated_at: IsoTimestamp
+  edited_at: IsoTimestamp
   deleted_at: IsoTimestamp | null
   recurring_rule_id: Uuid | null
   recurring_date: IsoDate | null
@@ -93,6 +95,7 @@ export interface BudgetRow {
   limit_vnd: number
   created_at: IsoTimestamp
   updated_at: IsoTimestamp
+  edited_at: IsoTimestamp
   deleted_at: IsoTimestamp | null
 }
 
@@ -106,10 +109,12 @@ export interface RecurringRuleRow {
   frequency: RecurringFrequency
   start_on: IsoDate
   end_on: IsoDate | null
+  generate_from: IsoDate | null
   active: boolean
   created_by: Uuid
   created_at: IsoTimestamp
   updated_at: IsoTimestamp
+  edited_at: IsoTimestamp
   deleted_at: IsoTimestamp | null
 }
 
@@ -121,9 +126,14 @@ export type CategoryInsert = Pick<
   CategoryRow,
   'household_id' | 'kind' | 'name' | 'icon' | 'color'
 > &
-  Partial<Pick<CategoryRow, 'id' | 'sort_order' | 'hidden' | 'created_at' | 'deleted_at'>>
+  Partial<
+    Pick<CategoryRow, 'id' | 'sort_order' | 'hidden' | 'created_at' | 'edited_at' | 'deleted_at'>
+  >
 export type CategoryUpdate = Partial<
-  Pick<CategoryRow, 'name' | 'icon' | 'color' | 'sort_order' | 'hidden' | 'deleted_at'>
+  Pick<
+    CategoryRow,
+    'name' | 'icon' | 'color' | 'sort_order' | 'hidden' | 'edited_at' | 'deleted_at'
+  >
 >
 
 export type TransactionInsert = Pick<
@@ -133,19 +143,19 @@ export type TransactionInsert = Pick<
   Partial<
     Pick<
       TransactionRow,
-      'note' | 'created_at' | 'deleted_at' | 'recurring_rule_id' | 'recurring_date'
+      'note' | 'created_at' | 'edited_at' | 'deleted_at' | 'recurring_rule_id' | 'recurring_date'
     >
   >
 export type TransactionUpdate = Partial<
   Pick<
     TransactionRow,
-    'kind' | 'amount_vnd' | 'category_id' | 'occurred_on' | 'note' | 'deleted_at'
+    'kind' | 'amount_vnd' | 'category_id' | 'occurred_on' | 'note' | 'edited_at' | 'deleted_at'
   >
 >
 
 export type BudgetInsert = Pick<BudgetRow, 'household_id' | 'limit_vnd'> &
-  Partial<Pick<BudgetRow, 'id' | 'category_id' | 'created_at' | 'deleted_at'>>
-export type BudgetUpdate = Partial<Pick<BudgetRow, 'limit_vnd' | 'deleted_at'>>
+  Partial<Pick<BudgetRow, 'id' | 'category_id' | 'created_at' | 'edited_at' | 'deleted_at'>>
+export type BudgetUpdate = Partial<Pick<BudgetRow, 'limit_vnd' | 'edited_at' | 'deleted_at'>>
 
 export type RecurringRuleInsert = Pick<
   RecurringRuleRow,
@@ -158,7 +168,12 @@ export type RecurringRuleInsert = Pick<
   | 'start_on'
   | 'created_by'
 > &
-  Partial<Pick<RecurringRuleRow, 'note' | 'end_on' | 'active' | 'created_at' | 'deleted_at'>>
+  Partial<
+    Pick<
+      RecurringRuleRow,
+      'note' | 'end_on' | 'generate_from' | 'active' | 'created_at' | 'edited_at' | 'deleted_at'
+    >
+  >
 export type RecurringRuleUpdate = Partial<
   Pick<
     RecurringRuleRow,
@@ -169,7 +184,9 @@ export type RecurringRuleUpdate = Partial<
     | 'frequency'
     | 'start_on'
     | 'end_on'
+    | 'generate_from'
     | 'active'
+    | 'edited_at'
     | 'deleted_at'
   >
 >

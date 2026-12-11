@@ -47,7 +47,8 @@ type ChangeListener = (event: ChangeEvent) => void
 interface WriteContext {
   tx: BackendTx
   events: ChangeEvent[]
-  stamp: () => IsoTimestamp
+  /** `after`: the row's current stamp, so an edit is always newer than what the person saw. */
+  stamp: (after?: IsoTimestamp) => IsoTimestamp
 }
 
 const LAST_STAMP_KEY = 'lastStamp'
@@ -78,6 +79,7 @@ const RULE_PATCH_KEYS: readonly (keyof RecurringRule)[] = [
   'frequency',
   'startOn',
   'endOn',
+  'generateFrom',
   'active',
 ]
 
@@ -98,13 +100,15 @@ function assertRemoteRow(row: { id: Uuid; updatedAt: IsoTimestamp }): void {
 async function createStamper(
   tx: BackendTx,
   clock: Clock,
-): Promise<{ next: () => IsoTimestamp; flush: () => Promise<void> }> {
+): Promise<{ next: WriteContext['stamp']; flush: () => Promise<void> }> {
   const stored = Number(await tx.getMeta(LAST_STAMP_KEY))
   let last = Number.isFinite(stored) ? stored : 0
   let isTouched = false
   return {
-    next() {
-      last = Math.max(clock().getTime(), last + 1)
+    next(after) {
+      // A row pulled from the server may be ahead of a slow phone clock.
+      const seen = after ? timestampMs(after) : Number.NaN
+      last = Math.max(clock().getTime(), last + 1, Number.isNaN(seen) ? 0 : seen + 1)
       isTouched = true
       return new Date(last).toISOString()
     },
@@ -207,7 +211,7 @@ export class LedgerCore implements LedgerStorage {
       const next: Category = {
         ...current,
         ...pickDefined<Category>(patch, CATEGORY_PATCH_KEYS),
-        updatedAt: ctx.stamp(),
+        updatedAt: ctx.stamp(current.updatedAt),
       }
       next.name = next.name.trim()
       validateCategory(next)
@@ -232,7 +236,7 @@ export class LedgerCore implements LedgerStorage {
     return this.write(async (ctx) => {
       const current = await this.requireLive(ctx.tx, 'transactions', id)
       const changes = pickDefined<Transaction>(patch, TRANSACTION_PATCH_KEYS)
-      const next: Transaction = { ...current, ...changes, updatedAt: ctx.stamp() }
+      const next: Transaction = { ...current, ...changes, updatedAt: ctx.stamp(current.updatedAt) }
       validateTransaction(next)
       // Only re-check the category when the patch touches it: an old row whose category was
       // deleted since must stay editable (note, date, amount).
@@ -263,7 +267,7 @@ export class LedgerCore implements LedgerStorage {
       const next: Budget = {
         ...current,
         ...pickDefined<Budget>(patch, BUDGET_PATCH_KEYS),
-        updatedAt: ctx.stamp(),
+        updatedAt: ctx.stamp(current.updatedAt),
       }
       await this.validateBudgetRow(ctx.tx, next)
       return this.save(ctx, 'budgets', next)
@@ -281,6 +285,7 @@ export class LedgerCore implements LedgerStorage {
         frequency: input.frequency,
         startOn: input.startOn,
         endOn: input.endOn,
+        generateFrom: input.generateFrom ?? null,
         active: input.active,
         createdBy: input.createdBy,
         updatedAt: ctx.stamp(),
@@ -296,7 +301,11 @@ export class LedgerCore implements LedgerStorage {
     return this.write(async (ctx) => {
       const current = await this.requireLive(ctx.tx, 'recurring_rules', id)
       const changes = pickDefined<RecurringRule>(patch, RULE_PATCH_KEYS)
-      const next: RecurringRule = { ...current, ...changes, updatedAt: ctx.stamp() }
+      const next: RecurringRule = {
+        ...current,
+        ...changes,
+        updatedAt: ctx.stamp(current.updatedAt),
+      }
       validateRule(next)
       if ('categoryId' in changes || 'kind' in changes) {
         await this.checkCategory(ctx.tx, next.categoryId, next.kind)
@@ -310,9 +319,10 @@ export class LedgerCore implements LedgerStorage {
       const rec = await ctx.tx.get(table, id)
       if (!rec) throw new DataError('not_found')
       if (rec.deletedAt !== null) return
-      const stamp = ctx.stamp()
+      const stamp = ctx.stamp(rec.updatedAt)
       const next = { ...toRow(rec), updatedAt: stamp, deletedAt: stamp }
-      await ctx.tx.put(table, toRec(next, 1))
+      const isUnedited = rec._dirty === 0 || rec._noEdit === 1
+      await ctx.tx.put(table, { ...toRec(next, 1), ...(isUnedited ? { _noEdit: 1 } : {}) })
       ctx.events.push({ table, ids: [id], origin: 'local' })
     })
   }
@@ -322,9 +332,15 @@ export class LedgerCore implements LedgerStorage {
       const rec = await ctx.tx.get(table, id)
       if (!rec) throw new DataError('not_found')
       if (rec.deletedAt === null) return
-      const restored = { ...toRow(rec), updatedAt: ctx.stamp(), deletedAt: null }
+      const restored = { ...toRow(rec), updatedAt: ctx.stamp(rec.updatedAt), deletedAt: null }
       if (table === 'budgets') await this.assertSingleBudget(ctx.tx, restored as Budget)
-      await ctx.tx.put(table, { ...toRec(restored, 1), _restored: 1 })
+      // Nothing but the delete to undo: the push must not send this phone's old values.
+      const isUnedited = rec._dirty === 0 || rec._noEdit === 1
+      await ctx.tx.put(table, {
+        ...toRec(restored, 1),
+        _restored: 1,
+        ...(isUnedited ? { _noEdit: 1 } : {}),
+      })
       ctx.events.push({ table, ids: [id], origin: 'local' })
     })
   }
@@ -672,6 +688,7 @@ function toOptionalRow(rec: Rec<'categories'> | undefined): Category | undefined
 function toPendingChange(table: TableName, rec: Rec): PendingChange {
   const change: PendingChange = { table, row: toRow(rec) }
   if (rec._restored === 1) change.isRestore = true
+  if (rec._restored === 1 && rec._noEdit === 1) change.isRestoreOnly = true
   if (rec._generated === 1) change.isUntouchedOccurrence = true
   return change
 }

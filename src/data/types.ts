@@ -77,6 +77,8 @@ export interface RecurringRule extends SyncMeta {
   frequency: Frequency
   startOn: IsoDate
   endOn: IsoDate | null
+  /** Nothing is generated before this date (set when a schedule is changed). */
+  generateFrom?: IsoDate | null
   active: boolean
   createdBy: Uuid | null
 }
@@ -159,6 +161,8 @@ export interface PendingChange<T extends TableName = TableName> {
   row: RowOf[T]
   /** The user undid a delete on this phone: only then may a push clear `deletedAt` on the server. */
   isRestore?: boolean
+  /** An undo with no edit behind it: push `deletedAt: null` and nothing else. */
+  isRestoreOnly?: boolean
   /** A generated recurring item nobody touched here: it must never overwrite the server's copy. */
   isUntouchedOccurrence?: boolean
 }

@@ -35,6 +35,8 @@ export interface RuleInput {
   frequency: Frequency
   startOn: IsoDate
   endOn: IsoDate | null
+  /** Omit to keep what the rule has. */
+  generateFrom?: IsoDate | null
   active?: boolean
 }
 

@@ -15,13 +15,15 @@ export const TABLES = [
 /**
  * Sync flags kept on the stored record only. `_dirty` is 0/1 because IndexedDB cannot index
  * booleans. `_restored`: the user undid a delete and it has not been pushed. `_generated`: a
- * recurring item nobody has changed. Both vanish on any plain `toRec` (push, pull, user edit),
- * except that `LedgerCore.save` carries `_restored` over.
+ * recurring item nobody has changed. `_noEdit`: a delete (or its undo) of a row that held no
+ * unpushed edit, so its values are only a copy of the server's. All vanish on any plain `toRec`
+ * (push, pull, user edit), except that `LedgerCore.save` carries `_restored` over.
  */
 export interface SyncFlags {
   _dirty: 0 | 1
   _restored?: 1
   _generated?: 1
+  _noEdit?: 1
 }
 
 export type Rec<T extends TableName = TableName> = RowOf[T] & SyncFlags
@@ -61,6 +63,6 @@ export function toRec<T extends TableName>(row: RowOf[T], dirty: 0 | 1): Rec<T> 
 
 /** Strips the sync flags: they are never exposed on domain rows. */
 export function toRow<T extends TableName>(rec: Rec<T>): RowOf[T] {
-  const { _dirty, _restored, _generated, ...row } = rec
+  const { _dirty, _restored, _generated, _noEdit, ...row } = rec
   return row as unknown as RowOf[T]
 }

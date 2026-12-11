@@ -176,7 +176,7 @@ export const useRecurringStore = defineStore('recurring', () => {
    * do not exist yet (for an existing rule, those it already generated are not counted).
    */
   async function countMissing(
-    draft: Pick<RecurrenceRule, 'frequency' | 'startOn' | 'endOn'>,
+    draft: Pick<RecurrenceRule, 'frequency' | 'startOn' | 'endOn' | 'generateFrom'>,
     ruleId: Uuid | null = null,
   ): Promise<number> {
     try {

@@ -201,6 +201,24 @@ describe('the same recurring occurrence on two phones', () => {
     expect(await b.repo.pendingChanges()).toEqual([])
   })
 
+  it("an edit beats the other phone's untouched copy, even one generated later", async () => {
+    const { world, a, b, id } = await generatedTwice()
+    await a.repo.updateTransaction(id, { amountVnd: 623_000 })
+    world.clock.advance(3_600_000)
+    const rule = (await b.repo.listRecurringRules())[0]
+    await b.repo.discardLocal('transactions', id)
+    await b.repo.createRecurringOccurrence(
+      makeTransaction(await expenseCategory(b), {
+        recurringRuleId: rule?.id ?? '',
+        recurringDate: DATE,
+      }),
+    )
+    await b.engine?.syncNow()
+    await syncBoth(a, b)
+    expect(serverRow(world, a).amountVnd).toBe(623_000)
+    expect((await rowOn(b, id)).amountVnd).toBe(623_000)
+  })
+
   it('an edit on one phone does not revive a delete from the other', async () => {
     const { world, a, b, id } = await generatedTwice()
     await a.repo.remove('transactions', id)
@@ -209,5 +227,66 @@ describe('the same recurring occurrence on two phones', () => {
     await b.engine?.syncNow()
     expect(serverRow(world, a).deletedAt).not.toBeNull()
     expect((await rowOn(b, id)).deletedAt).not.toBeNull()
+  })
+})
+
+describe('the newer edit wins, not the last push', () => {
+  it('a phone that was offline does not overwrite a newer edit', async () => {
+    const world = createWorld()
+    const { a, b, id } = await sharedRow(world)
+    world.clock.advance(60_000)
+    await b.repo.updateTransaction(id, { note: 'cũ, sửa khi offline' })
+    world.clock.advance(60_000)
+    await a.repo.updateTransaction(id, { note: 'mới hơn' })
+    await a.engine?.syncNow()
+    world.clock.advance(60_000)
+    await syncBoth(b, a)
+    expect(serverRow(world, a).note).toBe('mới hơn')
+    expect((await rowOn(a, id)).note).toBe('mới hơn')
+    expect((await rowOn(b, id)).note).toBe('mới hơn')
+    expect(await b.repo.pendingChanges()).toEqual([])
+  })
+
+  it('an older delete still deletes, and keeps the newer values', async () => {
+    const world = createWorld()
+    const { a, b, id } = await sharedRow(world)
+    world.clock.advance(60_000)
+    await b.repo.remove('transactions', id)
+    world.clock.advance(60_000)
+    await a.repo.updateTransaction(id, { note: 'mới hơn' })
+    await a.engine?.syncNow()
+    await syncBoth(b, a)
+    expect(serverRow(world, a)).toMatchObject({ note: 'mới hơn' })
+    expect(serverRow(world, a).deletedAt).not.toBeNull()
+    expect((await rowOn(a, id)).deletedAt).not.toBeNull()
+  })
+
+  it('delete then undo on a stale phone does not bring back old values', async () => {
+    const world = createWorld()
+    const { a, b, id } = await sharedRow(world)
+    world.clock.advance(60_000)
+    await a.repo.updateTransaction(id, { amountVnd: 500_000 })
+    await a.engine?.syncNow()
+    world.clock.advance(60_000)
+    await b.repo.remove('transactions', id)
+    await b.repo.restore('transactions', id)
+    await syncBoth(b, a)
+    expect(serverRow(world, a)).toMatchObject({ amountVnd: 500_000, deletedAt: null })
+    expect((await rowOn(b, id)).amountVnd).toBe(500_000)
+  })
+
+  it('an undo after the delete was pushed survives a newer edit from the other phone', async () => {
+    const world = createWorld()
+    const { a, b, id } = await sharedRow(world)
+    await b.repo.remove('transactions', id)
+    await b.engine?.syncNow()
+    world.clock.advance(60_000)
+    await b.repo.restore('transactions', id)
+    world.clock.advance(60_000)
+    await a.repo.updateTransaction(id, { note: 'a sửa' })
+    await a.engine?.syncNow()
+    await syncBoth(b, a)
+    expect(serverRow(world, a)).toMatchObject({ note: 'a sửa', deletedAt: null })
+    expect((await rowOn(b, id)).deletedAt).toBeNull()
   })
 })

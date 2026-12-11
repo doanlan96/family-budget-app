@@ -85,17 +85,23 @@ exactly like a local one.
 
 ### Conflicts (what really happens)
 
-- Phone clocks are never compared with the server. `updatedAt` on a dirty row is only the phone's
-  own bookkeeping (push order, "did it change while being pushed"). The server stamps `updated_at`
-  itself, and a clean local row takes whatever the server returns, even with an "older" stamp.
-- The rule is **last push wins, for the whole row**, not last edit and not per field. A phone that
-  was offline for a week and then syncs overwrites newer edits of the same row with its own, older
-  values, including columns it never touched. There is no merge and no warning.
-- Exception: **a delete is never undone by accident.** An update of a live row does not send
-  `deleted_at`, so editing a row the other phone deleted leaves it deleted (the edited values are
-  stored on the deleted row, and the editing phone then pulls the deletion). `deleted_at: null` is
-  sent only when the user tapped "Hoàn tác" (`restore`) on this phone and that has not been pushed
-  yet; such an undo also wins over a delete made meanwhile on the other phone.
+- **The newer edit wins, for the whole row** (not per field). Every push carries `edited_at`, the
+  moment the person made the change; the server ignores an update older than what it holds
+  (trigger `keep_newer_edit`) and the phone that sent it pulls the stored row. So a phone that was
+  offline for a week does not overwrite a newer edit, as long as its clock is right. The ignored
+  change is dropped without warning. A generated recurring item nobody touched counts as older
+  than every edit.
+- Clocks: a future `edited_at` is cut to the server's time, and an edit of a row is always stamped
+  later than the row the person was looking at, so a slow phone clock does not lose such edits.
+  Two offline edits made on phones whose clocks disagree can still be ordered wrongly: a phone
+  whose clock runs ahead can win with an older edit.
+- Pulls never compare clocks: `updated_at` is the server's own, and a clean local row takes
+  whatever the server returns.
+- **A delete is never undone by accident, and never lost.** An update of a live row does not send
+  `deleted_at`, so editing a row the other phone deleted leaves it deleted. A delete applies even
+  when it is older than the stored edit (the newer values are kept on the deleted row).
+  `deleted_at: null` is sent only when the user tapped "Hoàn tác" (`restore`) on this phone and that
+  has not been pushed yet. An undo with no other unpushed edit sends only that, never old values.
 - A generated recurring item has an id derived from `ruleId|date`, so both phones create the same
   row. A copy nobody touched on this phone only ever inserts; if the server already has it, the
   server's version (edited or deleted) replaces it. A copy edited or deleted before its first push

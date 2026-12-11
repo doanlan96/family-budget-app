@@ -411,8 +411,8 @@ export class SyncEngine {
   /** 'discarded': nothing of ours was sent, so there is nothing to mark as pushed. */
   private async upsertRow(change: PendingChange): Promise<'pushed' | 'discarded'> {
     const { remote, scope } = this.opts
-    const { table, row, isRestore, isUntouchedOccurrence = false } = change
-    const update = { ...row, isRestore }
+    const { table, row, isRestore, isRestoreOnly, isUntouchedOccurrence = false } = change
+    const update = { ...row, isRestore, isRestoreOnly }
     const key = keyOf(table, row.id)
     // An untouched generated item only ever inserts: it never updates what the server has.
     if (this.known.has(key) && !isUntouchedOccurrence) {
@@ -420,7 +420,10 @@ export class SyncEngine {
       this.known.delete(key)
     }
     if (isOccurrence(table, row)) {
-      return this.pushOccurrence({ ...row, isRestore }, isUntouchedOccurrence)
+      return this.pushOccurrence(
+        { ...row, isRestore, isRestoreOnly, isUntouched: isUntouchedOccurrence },
+        isUntouchedOccurrence,
+      )
     }
     if (await remote.pushNew(scope, table, row)) return 'pushed'
     if (await remote.pushUpdate(scope, table, update)) return 'pushed'

@@ -12,13 +12,18 @@ const auth = useAuthStore()
 const { isBusy, problem, run } = useAccountAction()
 
 const invite = shallowRef<InviteInfo | null>(null)
-const link = computed(() => (invite.value ? inviteLink(invite.value.code) : ''))
+const link = computed(() => (invite.value ? inviteLink(invite.value.code, ownName()) : ''))
 const expiry = computed(() => {
   if (!invite.value) return ''
   const date = new Date(invite.value.expiresAt)
   return `${date.getDate()} tháng ${date.getMonth() + 1}`
 })
 const canShare = typeof navigator.share === 'function'
+
+function ownName(): string {
+  const members = auth.household?.members ?? []
+  return members.find((member) => member.userId === auth.user?.id)?.displayName ?? ''
+}
 
 function create(): Promise<boolean> {
   return run(async () => {
