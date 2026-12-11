@@ -35,6 +35,10 @@ const BUILT_SCREENS = new Set([
   'category-new',
   'category-edit',
   'budget',
+  'savings',
+  'savings-goal-new',
+  'savings-goal',
+  'savings-goal-edit',
   'reports',
   'recurring',
   'recurring-new',
@@ -62,6 +66,7 @@ describe('app shell', () => {
       'reports',
       'add',
       'budget',
+      'savings',
       'settings',
       'theme',
       'categories',
@@ -76,18 +81,18 @@ describe('app shell', () => {
     }
   })
 
-  it('renders the tab bar with every tab and the centre Thêm button', async () => {
+  it('renders the tab bar with the five tabs and the Thêm button', async () => {
     const wrapper = await mountAt('/')
     const labels = wrapper.findAll('.tab').map((t) => t.text())
-    expect(labels).toEqual(['Tháng', 'Báo cáo', 'Ngân sách', 'Cài đặt'])
+    expect(labels).toEqual(['Tháng', 'Báo cáo', 'Ngân sách', 'Tiết kiệm', 'Cài đặt'])
     expect(labels).toEqual([...TABS_LEFT, ...TABS_RIGHT].map((t) => t.label))
     const add = wrapper.get('a.tab-add')
     expect(add.attributes('href')).toBe(ADD_ROUTE)
     expect(add.attributes('aria-label')).toBe('Thêm giao dịch')
     expect(wrapper.get('.tabbar').attributes('aria-label')).toBe('Điều hướng chính')
-    // visual order: 2 tabs, centre button, 2 tabs
+    // visual order: 3 tabs, Thêm, 2 tabs
     const order = wrapper.get('.tabbar').element.children
-    expect(order[2]?.classList.contains('tab-add')).toBe(true)
+    expect(order[3]?.classList.contains('tab-add')).toBe(true)
   })
 
   for (const route of screens) {

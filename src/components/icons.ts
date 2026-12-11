@@ -35,6 +35,10 @@ export const ICONS = {
     'M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1',
   ),
   download: path('M12 4v11M7 11l5 5 5-5M4 20h16'),
+  piggy:
+    path(
+      'M4 12c0-3.6 3.1-6.5 7-6.5 1.3 0 2.5.3 3.5.9L18 5v3.4c.8.8 1.4 1.6 1.7 2.6H21v4h-1.6a6.5 6.5 0 0 1-2.4 2.7V20h-3v-1.3a8 8 0 0 1-4 0V20H7v-2.5C5.2 16.2 4 14.2 4 12zM8.5 9h4',
+    ) + dot(15.5, 11, 1),
   sync: path('M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 20v-5h-5'),
   // --- ledger screens: category icons (the picker order lives in components/ledger/categoryIcons.ts)
   utensils: path('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1.5-3 4-3 7 0 2 1 3 3 3v8'),
