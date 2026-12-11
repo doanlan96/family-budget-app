@@ -20,7 +20,7 @@ Server migration: a new file in `supabase/migrations/`; never edit the existing 
 created_by, created_at. `opening`: goal_id null, amount >= 0. `move`: goal_id not null (same
 household), amount <> 0. Immutable: kind, goal_id, created_by.
 More than one opening row may exist (two phones set it offline): the effective one is the live row
-with the latest `updatedAt` (ties by id). Editing the opening updates the effective row.
+set last (`editedAt`, not the push time; ties by id). Editing the opening updates the effective row.
 
 RLS, grants, triggers and realtime publication follow the existing data tables.
 

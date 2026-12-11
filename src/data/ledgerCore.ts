@@ -387,6 +387,7 @@ export class LedgerCore implements LedgerStorage {
 
   createSavingsEntry(input: NewRow<SavingsEntry>): Promise<SavingsEntry> {
     return this.write(async (ctx) => {
+      const stamp = ctx.stamp()
       const row: SavingsEntry = {
         id: input.id ?? this.newId(),
         kind: input.kind,
@@ -396,7 +397,8 @@ export class LedgerCore implements LedgerStorage {
         note: input.note,
         createdBy: input.createdBy,
         createdAt: input.createdAt,
-        updatedAt: ctx.stamp(),
+        updatedAt: stamp,
+        editedAt: stamp,
         deletedAt: null,
       }
       validateSavingsEntry(row)
@@ -412,10 +414,12 @@ export class LedgerCore implements LedgerStorage {
   ): Promise<SavingsEntry> {
     return this.write(async (ctx) => {
       const current = await this.requireLive(ctx.tx, 'savings_entries', id)
+      const stamp = ctx.stamp(current.updatedAt)
       const next: SavingsEntry = {
         ...current,
         ...pickDefined<SavingsEntry>(patch, ENTRY_PATCH_KEYS),
-        updatedAt: ctx.stamp(current.updatedAt),
+        updatedAt: stamp,
+        editedAt: stamp,
       }
       validateSavingsEntry(next)
       await this.assertGoalCovers(ctx.tx, next, current)

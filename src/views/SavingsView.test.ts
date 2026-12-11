@@ -86,6 +86,14 @@ describe('SavingsView', () => {
     expect(view.get('.savings-warn').text()).toContain('400.000')
   })
 
+  it('does not warn about goals when plain spending makes the total negative', async () => {
+    world = await createSavingsWorld()
+    await world.spend(45_000)
+    const view = await mountAt('/savings')
+    expect(view.get('.savings-total__amount').classes()).toContain('is-negative')
+    expect(view.find('.savings-warn').exists()).toBe(false)
+  })
+
   it('offers a retry when the ledger cannot be opened', async () => {
     world = await createSavingsWorld({ init: false })
     vi.spyOn(world.ledger, 'init').mockRejectedValue(new Error('blocked'))

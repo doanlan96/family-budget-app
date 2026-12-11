@@ -113,6 +113,11 @@ export interface SavingsEntry extends SyncMeta {
   /** `null` = the owner of this device, before login (see `Transaction.createdBy`). */
   createdBy: Uuid | null
   createdAt: IsoTimestamp
+  /**
+   * When the person last set these values. Unlike `updatedAt` it is not replaced by the server's
+   * push time, so it says which of two opening amounts is newer.
+   */
+  editedAt?: IsoTimestamp
 }
 
 export type TableName =

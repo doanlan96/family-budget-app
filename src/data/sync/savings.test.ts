@@ -10,6 +10,7 @@ import {
   onboard,
   type Phone,
   signUpAndCreateHousehold,
+  signUpAndJoin,
   syncBoth,
 } from '../../test/syncKit'
 import { RemoteError } from '../remote/types'
@@ -85,6 +86,38 @@ describe('savings sync', () => {
       const entries = await phone.repo.listSavingsEntries()
       expect(entries).toHaveLength(2)
       expect(effectiveOpening(entries)?.amountVnd).toBe(2)
+    }
+  })
+
+  it('takes the opening set last, even when it is pushed first', async () => {
+    const { world, a, b } = await couple()
+    await a.repo.createSavingsEntry(makeEntry(null, { amountVnd: 1 }))
+    world.clock.advance(86_400_000)
+    await b.repo.createSavingsEntry(makeEntry(null, { amountVnd: 2 }))
+    await syncBoth(b, a, b)
+    for (const phone of [a, b]) {
+      expect(effectiveOpening(await phone.repo.listSavingsEntries())?.amountVnd).toBe(2)
+    }
+  })
+
+  it('does not let an opening made before signing in beat a newer one', async () => {
+    const world = createWorld()
+    const a = await createPhone(world, 'a')
+    const b = await createPhone(world, 'b')
+    await b.repo.createSavingsEntry(makeEntry(null, { amountVnd: 3 }))
+    world.clock.advance(60_000)
+    const code = await signUpAndCreateHousehold(a, 'a@example.com')
+    await onboard(a)
+    createEngine(a)
+    await a.repo.createSavingsEntry(makeEntry(null, { amountVnd: 80 }))
+    await a.engine?.syncNow()
+    world.clock.advance(86_400_000)
+    await signUpAndJoin(b, 'b@example.com', code)
+    await onboard(b)
+    createEngine(b)
+    await syncBoth(b, a)
+    for (const phone of [a, b]) {
+      expect(effectiveOpening(await phone.repo.listSavingsEntries())?.amountVnd).toBe(80)
     }
   })
 

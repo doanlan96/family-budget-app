@@ -18,7 +18,8 @@ const emit = defineEmits<{ editOpening: [] }>()
 
 const totalTexts = computed(() => balanceAmountTexts(props.total))
 const inGoals = computed(() => props.total - props.unallocated)
-const isOver = computed(() => props.unallocated < 0)
+// Without anything in a goal, a negative total is just overspending, not over-allocation.
+const isOver = computed(() => props.unallocated < 0 && inGoals.value > 0)
 
 /** One strip for the whole amount: a slice per goal, the rest hatched. */
 const slices = computed(() =>

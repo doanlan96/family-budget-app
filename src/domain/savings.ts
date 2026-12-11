@@ -28,11 +28,14 @@ export type SavingsInput = {
 }
 
 function isLater(entry: SavingsEntry, other: SavingsEntry): boolean {
-  const order = compareTimestamps(entry.updatedAt, other.updatedAt)
+  const order = compareTimestamps(
+    entry.editedAt ?? entry.updatedAt,
+    other.editedAt ?? other.updatedAt,
+  )
   return order > 0 || (order === 0 && entry.id > other.id)
 }
 
-/** Of the live `opening` rows, the one with the latest `updatedAt` (ties: the greatest id). */
+/** Of the live `opening` rows, the one set last (`editedAt`; ties: the greatest id). */
 export function effectiveOpening(entries: readonly SavingsEntry[]): SavingsEntry | null {
   let best: SavingsEntry | null = null
   for (const entry of entries) {

@@ -34,7 +34,7 @@ export const TABLE_COLUMNS: Record<TableName, string> = {
   savings_goals:
     'id,household_id,name,icon,color,target_vnd,target_date,created_at,updated_at,deleted_at',
   savings_entries:
-    'id,household_id,kind,goal_id,amount_vnd,occurred_on,note,created_by,created_at,updated_at,deleted_at',
+    'id,household_id,kind,goal_id,amount_vnd,occurred_on,note,created_by,created_at,updated_at,edited_at,deleted_at',
 }
 
 export const INVITE_COLUMNS = 'id,household_id,created_by,created_at,expires_at,used_by,used_at'
@@ -137,6 +137,7 @@ function entryFromRemote(row: SavingsEntryRow): SavingsEntry {
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    editedAt: row.edited_at,
     deletedAt: row.deleted_at,
   }
 }
@@ -227,6 +228,8 @@ export function toInsert<T extends TableName>(
       const e = row as SavingsEntry
       return {
         ...base,
+        // Not `updatedAt`: signing in restamps rows made before it, which must not look newer.
+        edited_at: e.editedAt ?? e.updatedAt,
         kind: e.kind,
         goal_id: e.goalId,
         amount_vnd: e.amountVnd,
