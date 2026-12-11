@@ -8,10 +8,18 @@
  * `ChangeEvent` after the commit.
  */
 import { type Clock, systemClock } from '../domain/dates'
+import { goalBalances } from '../domain/savings'
 import { type Backend, type BackendTx, type Rec, TABLES, toRec, toRow } from './backend'
 import { DataError, toDataError } from './errors'
 import { type IdGenerator, newUuid, occurrenceId } from './ids'
-import { compareBudgets, compareCategories, compareRules, compareTransactions } from './sorting'
+import {
+  compareBudgets,
+  compareCategories,
+  compareRules,
+  compareSavingsEntries,
+  compareSavingsGoals,
+  compareTransactions,
+} from './sorting'
 import type { LedgerStorage } from './storage'
 import { compareTimestamps, timestampMs } from './timestamps'
 import type {
@@ -24,6 +32,8 @@ import type {
   PendingChange,
   RecurringRule,
   RowOf,
+  SavingsEntry,
+  SavingsGoal,
   SyncBinding,
   TableName,
   Transaction,
@@ -34,6 +44,8 @@ import {
   validateBudget,
   validateCategory,
   validateRule,
+  validateSavingsEntry,
+  validateSavingsGoal,
   validateTransaction,
 } from './validation'
 
@@ -82,6 +94,14 @@ const RULE_PATCH_KEYS: readonly (keyof RecurringRule)[] = [
   'generateFrom',
   'active',
 ]
+const GOAL_PATCH_KEYS: readonly (keyof SavingsGoal)[] = [
+  'name',
+  'icon',
+  'color',
+  'targetVnd',
+  'targetDate',
+]
+const ENTRY_PATCH_KEYS: readonly (keyof SavingsEntry)[] = ['amountVnd', 'occurredOn', 'note']
 
 function pickDefined<T extends object>(patch: Partial<T>, keys: readonly (keyof T)[]): Partial<T> {
   const picked: Record<string, unknown> = {}
@@ -182,6 +202,26 @@ export class LedgerCore implements LedgerStorage {
         .filter((rec) => opts.includeDeleted || rec.deletedAt === null)
         .map(toRow)
         .sort(compareRules)
+    })
+  }
+
+  listSavingsGoals(opts: { includeDeleted?: boolean } = {}): Promise<SavingsGoal[]> {
+    return this.read(async (tx) => {
+      const recs = await tx.getAll('savings_goals')
+      return recs
+        .filter((rec) => opts.includeDeleted || rec.deletedAt === null)
+        .map(toRow)
+        .sort(compareSavingsGoals)
+    })
+  }
+
+  listSavingsEntries(opts: { includeDeleted?: boolean } = {}): Promise<SavingsEntry[]> {
+    return this.read(async (tx) => {
+      const recs = await tx.getAll('savings_entries')
+      return recs
+        .filter((rec) => opts.includeDeleted || rec.deletedAt === null)
+        .map(toRow)
+        .sort(compareSavingsEntries)
     })
   }
 
@@ -314,6 +354,79 @@ export class LedgerCore implements LedgerStorage {
     })
   }
 
+  createSavingsGoal(input: NewRow<SavingsGoal>): Promise<SavingsGoal> {
+    return this.write(async (ctx) => {
+      const row: SavingsGoal = {
+        id: input.id ?? this.newId(),
+        name: input.name.trim(),
+        icon: input.icon,
+        color: input.color,
+        targetVnd: input.targetVnd,
+        targetDate: input.targetDate,
+        updatedAt: ctx.stamp(),
+        deletedAt: null,
+      }
+      validateSavingsGoal(row)
+      return this.insert(ctx, 'savings_goals', row)
+    })
+  }
+
+  updateSavingsGoal(id: Uuid, patch: Partial<Omit<SavingsGoal, 'id'>>): Promise<SavingsGoal> {
+    return this.write(async (ctx) => {
+      const current = await this.requireLive(ctx.tx, 'savings_goals', id)
+      const next: SavingsGoal = {
+        ...current,
+        ...pickDefined<SavingsGoal>(patch, GOAL_PATCH_KEYS),
+        updatedAt: ctx.stamp(current.updatedAt),
+      }
+      next.name = next.name.trim()
+      validateSavingsGoal(next)
+      return this.save(ctx, 'savings_goals', next)
+    })
+  }
+
+  createSavingsEntry(input: NewRow<SavingsEntry>): Promise<SavingsEntry> {
+    return this.write(async (ctx) => {
+      const stamp = ctx.stamp()
+      const row: SavingsEntry = {
+        id: input.id ?? this.newId(),
+        kind: input.kind,
+        goalId: input.goalId,
+        amountVnd: input.amountVnd,
+        occurredOn: input.occurredOn,
+        note: input.note,
+        createdBy: input.createdBy,
+        createdAt: input.createdAt,
+        updatedAt: stamp,
+        editedAt: stamp,
+        deletedAt: null,
+      }
+      validateSavingsEntry(row)
+      if (row.goalId !== null) await this.checkGoal(ctx.tx, row.goalId)
+      await this.assertGoalCovers(ctx.tx, row, undefined)
+      return this.insert(ctx, 'savings_entries', row)
+    })
+  }
+
+  updateSavingsEntry(
+    id: Uuid,
+    patch: Partial<Pick<SavingsEntry, 'amountVnd' | 'occurredOn' | 'note'>>,
+  ): Promise<SavingsEntry> {
+    return this.write(async (ctx) => {
+      const current = await this.requireLive(ctx.tx, 'savings_entries', id)
+      const stamp = ctx.stamp(current.updatedAt)
+      const next: SavingsEntry = {
+        ...current,
+        ...pickDefined<SavingsEntry>(patch, ENTRY_PATCH_KEYS),
+        updatedAt: stamp,
+        editedAt: stamp,
+      }
+      validateSavingsEntry(next)
+      await this.assertGoalCovers(ctx.tx, next, current)
+      return this.save(ctx, 'savings_entries', next)
+    })
+  }
+
   remove(table: TableName, id: Uuid): Promise<void> {
     return this.write(async (ctx) => {
       const rec = await ctx.tx.get(table, id)
@@ -321,6 +434,9 @@ export class LedgerCore implements LedgerStorage {
       if (rec.deletedAt !== null) return
       const stamp = ctx.stamp(rec.updatedAt)
       const next = { ...toRow(rec), updatedAt: stamp, deletedAt: stamp }
+      if (table === 'savings_entries') {
+        await this.assertGoalCovers(ctx.tx, next as SavingsEntry, toRow(rec) as SavingsEntry)
+      }
       const isUnedited = rec._dirty === 0 || rec._noEdit === 1
       await ctx.tx.put(table, { ...toRec(next, 1), ...(isUnedited ? { _noEdit: 1 } : {}) })
       ctx.events.push({ table, ids: [id], origin: 'local' })
@@ -334,6 +450,9 @@ export class LedgerCore implements LedgerStorage {
       if (rec.deletedAt === null) return
       const restored = { ...toRow(rec), updatedAt: ctx.stamp(rec.updatedAt), deletedAt: null }
       if (table === 'budgets') await this.assertSingleBudget(ctx.tx, restored as Budget)
+      if (table === 'savings_entries') {
+        await this.assertGoalCovers(ctx.tx, restored as SavingsEntry, toRow(rec) as SavingsEntry)
+      }
       // Nothing but the delete to undo: the push must not send this phone's old values.
       const isUnedited = rec._dirty === 0 || rec._noEdit === 1
       await ctx.tx.put(table, {
@@ -461,6 +580,7 @@ export class LedgerCore implements LedgerStorage {
     return this.write(async (ctx) => {
       await this.adoptIn(ctx, 'transactions', userId)
       await this.adoptIn(ctx, 'recurring_rules', userId)
+      await this.adoptIn(ctx, 'savings_entries', userId)
     })
   }
 
@@ -549,11 +669,14 @@ export class LedgerCore implements LedgerStorage {
 
   private async adoptIn(
     ctx: WriteContext,
-    table: 'transactions' | 'recurring_rules',
+    table: 'transactions' | 'recurring_rules' | 'savings_entries',
     userId: Uuid,
   ): Promise<void> {
     const ids: Uuid[] = []
-    for (const rec of await ctx.tx.getAll(table)) {
+    // Oldest first, so the new stamps keep the order: the latest opening stays the latest.
+    const recs = await ctx.tx.getAll(table)
+    recs.sort((a, b) => compareTimestamps(a.updatedAt, b.updatedAt))
+    for (const rec of recs) {
       if (rec.createdBy !== null) continue
       await ctx.tx.put(table, { ...rec, createdBy: userId, updatedAt: ctx.stamp(), _dirty: 1 })
       ids.push(rec.id)
@@ -668,6 +791,29 @@ export class LedgerCore implements LedgerStorage {
       }
     }
     await this.assertSingleBudget(tx, row)
+  }
+
+  private async checkGoal(tx: BackendTx, goalId: Uuid): Promise<void> {
+    const goal = await tx.get('savings_goals', goalId)
+    if (!goal || goal.deletedAt !== null) throw new DataError('goal_missing', { field: 'goalId' })
+  }
+
+  /**
+   * A local action may not push a goal below zero. Only a change that lowers the balance is
+   * refused, so a goal that sync left negative can still be repaired.
+   */
+  private async assertGoalCovers(
+    tx: BackendTx,
+    next: SavingsEntry,
+    previous: SavingsEntry | undefined,
+  ): Promise<void> {
+    if (next.goalId === null) return
+    const before = previous && previous.deletedAt === null ? previous.amountVnd : 0
+    const after = next.deletedAt === null ? next.amountVnd : 0
+    if (after >= before) return
+    const others = (await tx.getAll('savings_entries')).filter((rec) => rec.id !== next.id)
+    const balance = goalBalances(others).get(next.goalId) ?? 0
+    if (balance + after < 0) throw new DataError('insufficient_balance', { field: 'amountVnd' })
   }
 
   /** At most one live budget per category and one live total (the server's two partial indexes). */

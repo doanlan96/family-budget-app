@@ -1,8 +1,8 @@
-// Bottom tab bar with the raised centre Thêm button (design/prototype/css/app.css, "tab bar").
+// Bottom tab bar with the raised Thêm button (design/prototype/css/app.css, "tab bar").
 .tabbar {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr 76px 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 60px repeat(2, minmax(0, 1fr));
   align-items: start;
   height: calc(var(--tabbar-h) + var(--sab));
   padding-bottom: var(--sab);
@@ -20,8 +20,10 @@
   gap: 2px;
   height: var(--tabbar-h);
   color: var(--text-3);
-  font-size: var(--fs-caption);
+  // shrinks on narrow phones (and under large text settings) instead of overflowing its column
+  font-size: min(var(--fs-caption), 3.2vw);
   font-weight: var(--fw-medium);
+  white-space: nowrap;
 
   .icon {
     width: 24px;
@@ -65,5 +67,13 @@
     width: 28px;
     height: 28px;
     stroke-width: 2.25;
+  }
+}
+
+@media (max-width: 359px) {
+  .tab-add {
+    width: 52px;
+    height: 52px;
+    margin-top: -18px;
   }
 }

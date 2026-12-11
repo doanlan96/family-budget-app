@@ -60,6 +60,15 @@ Actions (all `async`, all resolve after the local write is committed and state i
 The store listens to `repository.subscribe`, so a `remote` change (sync) refreshes the screens
 exactly like a local one.
 
+## Savings (`useSavingsStore`)
+
+Rules and the store's contract: `docs/SAVINGS.md`. The repository adds `listSavingsGoals`,
+`listSavingsEntries`, `createSavingsGoal`, `updateSavingsGoal`, `createSavingsEntry` and
+`updateSavingsEntry`; `remove` / `restore` work on both tables. No local write may push a goal's
+balance below zero (`insufficient_balance`), but rows pulled from sync are applied as they are, so
+two offline withdrawals can leave a negative balance. IndexedDB version 2 holds `savings_goals` and
+`savings_entries`.
+
 ## Pure helpers (`src/domain`, no Vue, no IO, fully unit tested)
 
 - `money.ts`: `formatVnd(n)` -> `45.000 ₫`, `formatSignedVnd`, `formatCompactVnd` (`1,5tr`), `parseAmountInput`.
@@ -70,6 +79,7 @@ exactly like a local one.
 - `recurrence.ts` (phase 4): `occurrencesBetween(rule, from, to)`, `nextRun(rule, after)`; month-end
   clamping (the 31st in a 30-day month), leap years, `endOn`, inactive rules.
 - `reports.ts` (phase 5): category totals, per-month income/expense, trends.
+- `savings.ts`: effective opening, goal balances and progress, total saved, month-end totals.
 
 ## Sync (phase 2) - decisions already taken
 

@@ -57,11 +57,13 @@ you both install the app (an app installed from `*.pages.dev` has to be reinstal
 ## 3. Supabase
 
 Database, row-level security and the Supabase project setup are described in
-[`docs/DATABASE.md`](./DATABASE.md). Apply all five files in `supabase/migrations/`, in name order.
+[`docs/DATABASE.md`](./DATABASE.md). Apply all six files in `supabase/migrations/`, in name order. A new migration must be applied
+before the app version that needs it is deployed.
 
-**Realtime (OWNER, check once).** The last migration adds `categories`, `transactions`, `budgets`,
-`recurring_rules`, `household_members` and `profiles` to the `supabase_realtime` publication.
-Confirm under Database > Publications > `supabase_realtime` that the six tables are listed, then
+**Realtime (OWNER, check once).** The migrations add `categories`, `transactions`, `budgets`,
+`recurring_rules`, `savings_goals`, `savings_entries`, `household_members` and `profiles` to the
+`supabase_realtime` publication.
+Confirm under Database > Publications > `supabase_realtime` that the eight tables are listed, then
 test with two phones: an entry added on one should appear on the other within a couple of seconds
 without touching it. If it only appears after about 15 seconds or more, Realtime is not delivering
 and the app is falling back to polling.
@@ -107,6 +109,9 @@ reloads by itself, so a half-typed entry is not lost.
 Pages project > Deployments > pick the last good deployment > "Rollback to this deployment".
 Phones with the new version installed pick the old one up through the same update toast (the
 service worker is served with `no-cache`, so it is re-checked on every launch).
+
+Do not roll back past the release that added savings: it upgraded the on-device database to
+version 2, which older builds cannot open (they fall back to memory and warn; nothing is deleted).
 
 ## What CI checks
 

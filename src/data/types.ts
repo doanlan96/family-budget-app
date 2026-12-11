@@ -29,6 +29,8 @@ export interface SyncMeta {
   deletedAt: IsoTimestamp | null
 }
 
+export type SavingsEntryKind = 'opening' | 'move'
+
 export interface Category extends SyncMeta {
   id: Uuid
   kind: Kind
@@ -83,13 +85,56 @@ export interface RecurringRule extends SyncMeta {
   createdBy: Uuid | null
 }
 
-export type TableName = 'categories' | 'transactions' | 'budgets' | 'recurring_rules'
+/** A fund that earmarks part of the total saved (docs/SAVINGS.md). */
+export interface SavingsGoal extends SyncMeta {
+  id: Uuid
+  name: string
+  /** Icon key from the icon set. */
+  icon: string
+  /** Colour slot 1..10, the design token --cat-N. */
+  color: number
+  /** Whole dong, always > 0. */
+  targetVnd: number
+  targetDate: IsoDate | null
+}
+
+/**
+ * `opening`: money held before the ledger started (`goalId` null, amount >= 0). `move`: money put
+ * into (positive) or taken out of (negative) a goal; it never creates a transaction.
+ */
+export interface SavingsEntry extends SyncMeta {
+  id: Uuid
+  kind: SavingsEntryKind
+  goalId: Uuid | null
+  amountVnd: number
+  occurredOn: IsoDate
+  /** At most 200 characters. */
+  note: string
+  /** `null` = the owner of this device, before login (see `Transaction.createdBy`). */
+  createdBy: Uuid | null
+  createdAt: IsoTimestamp
+  /**
+   * When the person last set these values. Unlike `updatedAt` it is not replaced by the server's
+   * push time, so it says which of two opening amounts is newer.
+   */
+  editedAt?: IsoTimestamp
+}
+
+export type TableName =
+  | 'categories'
+  | 'transactions'
+  | 'budgets'
+  | 'recurring_rules'
+  | 'savings_goals'
+  | 'savings_entries'
 
 export interface RowOf {
   categories: Category
   transactions: Transaction
   budgets: Budget
   recurring_rules: RecurringRule
+  savings_goals: SavingsGoal
+  savings_entries: SavingsEntry
 }
 
 /** What a caller passes to create a row: ids and sync fields are filled in by the store. */
@@ -127,6 +172,10 @@ export interface LedgerRepository {
   getTransaction(id: Uuid): Promise<Transaction | null>
   listBudgets(): Promise<Budget[]>
   listRecurringRules(opts?: { includeDeleted?: boolean }): Promise<RecurringRule[]>
+  /** Sorted by target date (none last), then name, then id. */
+  listSavingsGoals(opts?: { includeDeleted?: boolean }): Promise<SavingsGoal[]>
+  /** Opening and move rows, newest first: occurredOn desc, then createdAt desc, then id. */
+  listSavingsEntries(opts?: { includeDeleted?: boolean }): Promise<SavingsEntry[]>
 
   createCategory(input: NewRow<Category>): Promise<Category>
   updateCategory(id: Uuid, patch: Partial<Omit<Category, 'id' | 'kind'>>): Promise<Category>
@@ -139,6 +188,18 @@ export interface LedgerRepository {
   updateBudget(id: Uuid, patch: Partial<Omit<Budget, 'id'>>): Promise<Budget>
   createRecurringRule(input: NewRow<RecurringRule>): Promise<RecurringRule>
   updateRecurringRule(id: Uuid, patch: Partial<Omit<RecurringRule, 'id'>>): Promise<RecurringRule>
+  createSavingsGoal(input: NewRow<SavingsGoal>): Promise<SavingsGoal>
+  updateSavingsGoal(id: Uuid, patch: Partial<Omit<SavingsGoal, 'id'>>): Promise<SavingsGoal>
+  /**
+   * A move needs a live goal. No local write (create, update, `remove`, `restore`) may push a
+   * goal's balance below zero; rows applied by sync are not checked.
+   */
+  createSavingsEntry(input: NewRow<SavingsEntry>): Promise<SavingsEntry>
+  /** `kind`, `goalId` and `createdBy` are immutable. */
+  updateSavingsEntry(
+    id: Uuid,
+    patch: Partial<Pick<SavingsEntry, 'amountVnd' | 'occurredOn' | 'note'>>,
+  ): Promise<SavingsEntry>
 
   /** Soft delete (sets deletedAt). Deleting twice is a no-op. */
   remove(table: TableName, id: Uuid): Promise<void>

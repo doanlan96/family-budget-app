@@ -118,6 +118,40 @@ export interface RecurringRuleRow {
   deleted_at: IsoTimestamp | null
 }
 
+export type SavingsEntryKind = 'opening' | 'move'
+
+export interface SavingsGoalRow {
+  id: Uuid
+  household_id: Uuid
+  name: string
+  icon: string
+  /** colour slot 1..10 (design token --cat-N) */
+  color: number
+  target_vnd: number
+  target_date: IsoDate | null
+  created_at: IsoTimestamp
+  updated_at: IsoTimestamp
+  edited_at: IsoTimestamp
+  deleted_at: IsoTimestamp | null
+}
+
+export interface SavingsEntryRow {
+  id: Uuid
+  household_id: Uuid
+  kind: SavingsEntryKind
+  /** null for 'opening', set for 'move' */
+  goal_id: Uuid | null
+  /** 'opening': >= 0; 'move': never 0, negative is a withdrawal */
+  amount_vnd: number
+  occurred_on: IsoDate
+  note: string
+  created_by: Uuid
+  created_at: IsoTimestamp
+  updated_at: IsoTimestamp
+  edited_at: IsoTimestamp
+  deleted_at: IsoTimestamp | null
+}
+
 // ---------------------------------------------------------------------------
 // Insert / Update shapes. updated_at is always set by the server; household_id and
 // created_by cannot change after insert (the server rejects it).
@@ -191,6 +225,27 @@ export type RecurringRuleUpdate = Partial<
   >
 >
 
+export type SavingsGoalInsert = Pick<
+  SavingsGoalRow,
+  'id' | 'household_id' | 'name' | 'icon' | 'color' | 'target_vnd'
+> &
+  Partial<Pick<SavingsGoalRow, 'target_date' | 'created_at' | 'edited_at' | 'deleted_at'>>
+export type SavingsGoalUpdate = Partial<
+  Pick<
+    SavingsGoalRow,
+    'name' | 'icon' | 'color' | 'target_vnd' | 'target_date' | 'edited_at' | 'deleted_at'
+  >
+>
+
+export type SavingsEntryInsert = Pick<
+  SavingsEntryRow,
+  'id' | 'household_id' | 'kind' | 'amount_vnd' | 'occurred_on' | 'created_by'
+> &
+  Partial<Pick<SavingsEntryRow, 'goal_id' | 'note' | 'created_at' | 'edited_at' | 'deleted_at'>>
+export type SavingsEntryUpdate = Partial<
+  Pick<SavingsEntryRow, 'amount_vnd' | 'occurred_on' | 'note' | 'edited_at' | 'deleted_at'>
+>
+
 /** Only these two columns are updatable, and only on your own profile. */
 export type ProfileUpdate = Partial<Pick<ProfileRow, 'display_name' | 'theme'>>
 
@@ -242,6 +297,16 @@ export interface Tables {
     Row: RecurringRuleRow
     Insert: RecurringRuleInsert
     Update: RecurringRuleUpdate
+  }
+  savings_goals: {
+    Row: SavingsGoalRow
+    Insert: SavingsGoalInsert
+    Update: SavingsGoalUpdate
+  }
+  savings_entries: {
+    Row: SavingsEntryRow
+    Insert: SavingsEntryInsert
+    Update: SavingsEntryUpdate
   }
 }
 

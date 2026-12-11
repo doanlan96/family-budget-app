@@ -10,6 +10,9 @@ export const TABLES = [
   'transactions',
   'budgets',
   'recurring_rules',
+  // Parents before children: also the tie-break order of `pendingChanges`.
+  'savings_goals',
+  'savings_entries',
 ] as const satisfies readonly TableName[]
 
 /**

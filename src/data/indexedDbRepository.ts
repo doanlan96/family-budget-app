@@ -6,20 +6,30 @@
  * Schema versions (add a step per change, never edit an old one):
  *   1  categories, transactions, budgets, recurring_rules, meta. Indexes: updatedAt and _dirty on
  *      every table, occurredOn and [recurringRuleId, recurringDate] on transactions.
+ *   2  savings_goals, savings_entries, with the same two indexes.
  */
 import { type IDBPDatabase, type IDBPTransaction, openDB } from 'idb'
 import { type Backend, type BackendTx, type DirtyRec, type Rec, TABLES } from './backend'
 import { LedgerCore, type LedgerCoreOptions } from './ledgerCore'
-import type { ChangeEvent, DateRange, IsoDate, Uuid } from './types'
+import type { ChangeEvent, DateRange, IsoDate, TableName, Uuid } from './types'
 
 export const DB_NAME = 'so-nha-ledger'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
+/** Frozen: the stores of version 1. Later tables get their own upgrade step. */
+const V1_TABLES = ['categories', 'transactions', 'budgets', 'recurring_rules'] as const
+const V2_TABLES = ['savings_goals', 'savings_entries'] as const
 const META_STORE = 'meta'
 const ALL_STORES = [...TABLES, META_STORE]
 
 type AnyDb = IDBPDatabase<unknown>
 /** Typed as readwrite; a 'read' run simply never calls `put`. */
 type AnyTx = IDBPTransaction<unknown, string[], 'readwrite'>
+
+function createRowStore(db: AnyDb, table: TableName): void {
+  const store = db.createObjectStore(table, { keyPath: 'id' })
+  store.createIndex('updatedAt', 'updatedAt')
+  store.createIndex('_dirty', '_dirty')
+}
 
 function upgrade(
   db: AnyDb,
@@ -28,15 +38,14 @@ function upgrade(
   tx: IDBPTransaction<unknown, string[], 'versionchange'>,
 ): void {
   if (oldVersion < 1) {
-    for (const table of TABLES) {
-      const store = db.createObjectStore(table, { keyPath: 'id' })
-      store.createIndex('updatedAt', 'updatedAt')
-      store.createIndex('_dirty', '_dirty')
-    }
+    for (const table of V1_TABLES) createRowStore(db, table)
     tx.objectStore('transactions').createIndex('occurredOn', 'occurredOn')
     // Rows with a null rule or date are not indexed (null is not a valid key): exactly "where set".
     tx.objectStore('transactions').createIndex('rule_date', ['recurringRuleId', 'recurringDate'])
     db.createObjectStore(META_STORE)
+  }
+  if (oldVersion < 2) {
+    for (const table of V2_TABLES) createRowStore(db, table)
   }
 }
 

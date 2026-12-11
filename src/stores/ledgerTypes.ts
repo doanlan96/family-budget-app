@@ -1,6 +1,6 @@
 import type { IdGenerator } from '../data/ids'
 import type { LedgerStorage } from '../data/storage'
-import type { Frequency, IsoDate, Kind, Uuid } from '../data/types'
+import type { Frequency, IsoDate, Kind, SavingsGoal, Uuid } from '../data/types'
 import type { Clock } from '../domain/dates'
 
 /** What the add and edit screens send: ids, stamps and the author are filled in by the store. */
@@ -48,4 +48,23 @@ export interface LedgerInitOptions {
   persistent?: boolean
   clock?: Clock
   newId?: IdGenerator
+}
+
+/** Create when `id` is missing or unknown, update when it matches a live savings goal. */
+export interface GoalInput {
+  id?: Uuid
+  name: string
+  icon: string
+  /** Colour slot 1..10. */
+  color: number
+  targetVnd: number
+  /** Omit to keep what the goal has; `null` clears it. */
+  targetDate?: IsoDate | null
+}
+
+/** A live goal with what it holds. */
+export type SavingsGoalView = SavingsGoal & {
+  balanceVnd: number
+  /** `balanceVnd / targetVnd`, clamped to 0..1. */
+  progress: number
 }

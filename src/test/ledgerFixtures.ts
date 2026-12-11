@@ -1,7 +1,15 @@
 /** Builders shared by the data-layer and store tests. */
 
 import type { IdGenerator } from '../data/ids'
-import type { Budget, Category, NewRow, RecurringRule, Transaction } from '../data/types'
+import type {
+  Budget,
+  Category,
+  NewRow,
+  RecurringRule,
+  SavingsEntry,
+  SavingsGoal,
+  Transaction,
+} from '../data/types'
 import type { Clock } from '../domain/dates'
 
 /** A clock the test moves by hand. */
@@ -84,6 +92,34 @@ export function makeRule(
     endOn: null,
     active: true,
     createdBy: null,
+    ...overrides,
+  }
+}
+
+export function makeGoal(overrides: Partial<NewRow<SavingsGoal>> = {}): NewRow<SavingsGoal> {
+  return {
+    name: 'Du lịch',
+    icon: 'gift',
+    color: 2,
+    targetVnd: 10_000_000,
+    targetDate: null,
+    ...overrides,
+  }
+}
+
+/** A deposit into `goalId`, or the opening row when `goalId` is null. */
+export function makeEntry(
+  goalId: string | null,
+  overrides: Partial<NewRow<SavingsEntry>> = {},
+): NewRow<SavingsEntry> {
+  return {
+    kind: goalId === null ? 'opening' : 'move',
+    goalId,
+    amountVnd: 500_000,
+    occurredOn: '2026-12-09',
+    note: '',
+    createdBy: null,
+    createdAt: '2026-12-09T01:00:00.000Z',
     ...overrides,
   }
 }

@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeGoal } from '../test/ledgerFixtures'
 import { IndexedDbRepository } from './indexedDbRepository'
 import { wipeDevice } from './wipeDevice'
 
@@ -14,6 +15,7 @@ describe('wipeDevice', () => {
   it('ends the session, deletes the database and storage, then reloads', async () => {
     const repo = await IndexedDbRepository.open({ dbName: DB })
     await repo.setCursor('transactions', '2026-12-01T00:00:00.000Z')
+    await repo.createSavingsGoal(makeGoal())
     localStorage.setItem('sonha.prefs', '{}')
     localStorage.setItem('sb-x-auth-token', 'token')
     const order: string[] = []
@@ -29,6 +31,7 @@ describe('wipeDevice', () => {
     expect(order).toEqual(['session', 'reload:0'])
     const fresh = await IndexedDbRepository.open({ dbName: DB })
     expect(await fresh.getCursor('transactions')).toBeNull()
+    expect(await fresh.listSavingsGoals({ includeDeleted: true })).toEqual([])
     fresh.close()
     repo.close()
   })

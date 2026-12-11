@@ -19,6 +19,8 @@ function createTables(): Tables {
     transactions: new Map(),
     budgets: new Map(),
     recurring_rules: new Map(),
+    savings_goals: new Map(),
+    savings_entries: new Map(),
   }
 }
 

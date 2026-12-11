@@ -3,8 +3,24 @@
  * never uses `select('*')` (docs/DATABASE.md, "Notes for the sync client": `invites` forbids it and
  * explicit lists keep us honest about what we read).
  */
-import type { BudgetRow, CategoryRow, RecurringRuleRow, TransactionRow } from '../../types/database'
-import type { Budget, Category, RecurringRule, RowOf, TableName, Transaction } from '../types'
+import type {
+  BudgetRow,
+  CategoryRow,
+  RecurringRuleRow,
+  SavingsEntryRow,
+  SavingsGoalRow,
+  TransactionRow,
+} from '../../types/database'
+import type {
+  Budget,
+  Category,
+  RecurringRule,
+  RowOf,
+  SavingsEntry,
+  SavingsGoal,
+  TableName,
+  Transaction,
+} from '../types'
 import { RemoteError, type RemoteScope, type RowUpdate } from './types'
 
 export const TABLE_COLUMNS: Record<TableName, string> = {
@@ -15,6 +31,10 @@ export const TABLE_COLUMNS: Record<TableName, string> = {
   budgets: 'id,household_id,category_id,limit_vnd,created_at,updated_at,deleted_at',
   recurring_rules:
     'id,household_id,kind,amount_vnd,category_id,note,frequency,start_on,end_on,generate_from,active,created_by,created_at,updated_at,deleted_at',
+  savings_goals:
+    'id,household_id,name,icon,color,target_vnd,target_date,created_at,updated_at,deleted_at',
+  savings_entries:
+    'id,household_id,kind,goal_id,amount_vnd,occurred_on,note,created_by,created_at,updated_at,edited_at,deleted_at',
 }
 
 export const INVITE_COLUMNS = 'id,household_id,created_by,created_at,expires_at,used_by,used_at'
@@ -93,6 +113,35 @@ function ruleFromRemote(row: RecurringRuleRow): RecurringRule {
   }
 }
 
+function goalFromRemote(row: SavingsGoalRow): SavingsGoal {
+  return {
+    id: row.id,
+    name: row.name,
+    icon: row.icon,
+    color: asNumber(row.color),
+    targetVnd: asNumber(row.target_vnd),
+    targetDate: row.target_date,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  }
+}
+
+function entryFromRemote(row: SavingsEntryRow): SavingsEntry {
+  return {
+    id: row.id,
+    kind: row.kind,
+    goalId: row.goal_id,
+    amountVnd: asNumber(row.amount_vnd),
+    occurredOn: row.occurred_on,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    editedAt: row.edited_at,
+    deletedAt: row.deleted_at,
+  }
+}
+
 /** Server row (untrusted JSON) -> local row. Throws a fatal `RemoteError` on a malformed row. */
 export function fromRemote<T extends TableName>(table: T, raw: unknown): RowOf[T] {
   assertShape(raw)
@@ -103,8 +152,12 @@ export function fromRemote<T extends TableName>(table: T, raw: unknown): RowOf[T
       return transactionFromRemote(raw as unknown as TransactionRow) as RowOf[T]
     case 'budgets':
       return budgetFromRemote(raw as unknown as BudgetRow) as RowOf[T]
-    default:
+    case 'recurring_rules':
       return ruleFromRemote(raw as unknown as RecurringRuleRow) as RowOf[T]
+    case 'savings_goals':
+      return goalFromRemote(raw as unknown as SavingsGoalRow) as RowOf[T]
+    default:
+      return entryFromRemote(raw as unknown as SavingsEntryRow) as RowOf[T]
   }
 }
 
@@ -160,6 +213,32 @@ export function toInsert<T extends TableName>(
       const b = row as Budget
       return { ...base, category_id: b.categoryId, limit_vnd: b.limitVnd }
     }
+    case 'savings_goals': {
+      const g = row as SavingsGoal
+      return {
+        ...base,
+        name: g.name,
+        icon: g.icon,
+        color: g.color,
+        target_vnd: g.targetVnd,
+        target_date: g.targetDate,
+      }
+    }
+    case 'savings_entries': {
+      const e = row as SavingsEntry
+      return {
+        ...base,
+        // Not `updatedAt`: signing in restamps rows made before it, which must not look newer.
+        edited_at: e.editedAt ?? e.updatedAt,
+        kind: e.kind,
+        goal_id: e.goalId,
+        amount_vnd: e.amountVnd,
+        occurred_on: e.occurredOn,
+        note: e.note,
+        created_by: scope.userId,
+        created_at: e.createdAt,
+      }
+    }
     default: {
       const r = row as RecurringRule
       return {
@@ -181,7 +260,8 @@ export function toInsert<T extends TableName>(
 
 /**
  * Columns for an UPDATE of an existing row. Immutable columns are left out on purpose:
- * `id`, `household_id`, `created_by`, a category's `kind`, a transaction's recurring columns.
+ * `id`, `household_id`, `created_by`, a category's `kind`, a transaction's recurring columns, a
+ * savings entry's `kind` and `goal_id`.
  * Sending any of them would be rejected by the database (and `created_by` could never match when
  * the row was authored by the spouse).
  *
@@ -223,6 +303,20 @@ function updateColumns<T extends TableName>(table: T, row: RowOf[T]): Payload {
     case 'budgets': {
       const b = row as Budget
       return { category_id: b.categoryId, limit_vnd: b.limitVnd }
+    }
+    case 'savings_goals': {
+      const g = row as SavingsGoal
+      return {
+        name: g.name,
+        icon: g.icon,
+        color: g.color,
+        target_vnd: g.targetVnd,
+        target_date: g.targetDate,
+      }
+    }
+    case 'savings_entries': {
+      const e = row as SavingsEntry
+      return { amount_vnd: e.amountVnd, occurred_on: e.occurredOn, note: e.note }
     }
     default: {
       const r = row as RecurringRule
