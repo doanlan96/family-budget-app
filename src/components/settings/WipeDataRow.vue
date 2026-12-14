@@ -29,7 +29,7 @@ const warning = computed(() => {
   if (count === 0) return ''
   return isBound
     ? `${count} thay đổi chưa gửi lên máy chủ sẽ mất hẳn.`
-    : `Sổ này chưa đồng bộ: ${count} mục chỉ có trên máy này sẽ mất hẳn. Nên xuất CSV trước.`
+    : `Sổ này chưa đồng bộ: ${count} mục chỉ có trên máy này sẽ mất hẳn. Nên xuất CSV trước (file CSV không gồm phần tiết kiệm).`
 })
 
 async function open(): Promise<void> {

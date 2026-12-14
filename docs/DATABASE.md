@@ -13,6 +13,7 @@ Files:
 | `supabase/migrations/20261209000300_functions.sql`   | signup trigger and the three RPCs                 |
 | `supabase/migrations/20261209000400_realtime.sql`    | adds the synced tables to the Realtime publication |
 | `supabase/migrations/20261211000100_newer_edit_and_generate_from.sql` | newer edit wins; `generate_from` on rules |
+| `supabase/migrations/20261211000200_savings.sql`     | savings goals and entries, with RLS and Realtime  |
 | `supabase/optional/20261209000900_limit_signups.sql` | optional hardening, **not** applied automatically |
 | `supabase/tests/*.test.ts`                           | Vitest + PGlite tests (run by `pnpm test`)        |
 | `src/types/database.ts`                              | hand-written TypeScript types                     |
@@ -29,6 +30,8 @@ Files:
 | `transactions`      | the ledger. `id` from the client, `amount_vnd > 0`, `note <= 200` chars, `created_by` = the author                             |
 | `budgets`           | monthly limits. `category_id` null = the household total                                                                       |
 | `recurring_rules`   | weekly / monthly / yearly rules; clients generate the transactions                                                             |
+| `savings_goals`     | funds that earmark part of the total saved: `name`, `icon`, `color`, `target_vnd > 0`, optional `target_date`                  |
+| `savings_entries`   | `kind` opening (no goal, amount >= 0) or move (a goal of the same household, amount <> 0); `created_by` = the author           |
 
 Notable constraints: a transaction/rule category must be in the **same household and of the same kind**
 (composite foreign key); `unique (recurring_rule_id, recurring_date)` (plain unique index, equivalent to "where both not null" because NULLs are distinct and the two columns are checked to be null together) so two phones never duplicate a
@@ -41,7 +44,7 @@ Behaviour I chose (you did not specify it):
 
 - Colour is stored as a slot number `1..10`, not a hex string, so it follows the light/dark themes.
 - Immutable after insert (trigger, error "column ... is immutable"): `id`, `household_id`, `created_by`, `categories.kind`, and
-  a transaction's `recurring_rule_id` / `recurring_date`. This is what stops moving a row into another household.
+  a transaction's `recurring_rule_id` / `recurring_date`, a savings entry's `kind` / `goal_id`. This is what stops moving a row into another household.
 - A soft-deleted recurring occurrence still occupies its `(rule, date)` slot, so a deleted item is not regenerated.
 - `create_invite` refuses when the household already has 2 members, and deletes the household's earlier unused invites.
 - Hard `DELETE` and `TRUNCATE` are not granted to `authenticated` and there is no delete policy: soft delete only.
@@ -56,7 +59,7 @@ Behaviour I chose (you did not specify it):
   anon key are public, so anyone can call the API as `anon`: they get "permission denied".
 - A signed-in user can only touch rows whose `household_id` is a household they belong to
   (`is_household_member()`), and only select / insert / update. Soft delete is an update.
-- Inserting a transaction or rule requires `created_by = your own id`: nobody can post as the spouse.
+- Inserting a transaction, rule or savings entry requires `created_by = your own id`: nobody can post as the spouse.
 - `profiles`: you read your own and your spouse's; you update only your own, and only `display_name` and `theme`.
 - `households`, `household_members`, `invites`: read-only for members. All writes go through the RPCs
   (`create_household`, `create_invite`, `accept_invite`). `invites.code_hash` is not selectable.
@@ -93,9 +96,13 @@ The invite code is 20 hex characters (80 random bits), valid 7 days, single use,
 3. `supabase/migrations/20261209000300_functions.sql`
 4. `supabase/migrations/20261209000400_realtime.sql`
 5. `supabase/migrations/20261211000100_newer_edit_and_generate_from.sql`
+6. `supabase/migrations/20261211000200_savings.sql`
+
+A project that already runs the first five only needs file 6, once. Apply it **before** deploying
+the app version that has savings: until the tables exist every sync cycle ends with an error.
 
 Do this **before** creating accounts (migration 3 also backfills profiles for any account that already exists).
-Check Table Editor: 8 tables, each showing "RLS enabled".
+Check Table Editor: 10 tables, each showing "RLS enabled".
 
 **With the Supabase CLI** (optional): `supabase login`, `supabase link --project-ref <ref>`, `supabase db push`.
 `supabase/migrations/` is applied in file-name order; `supabase/optional/` is never touched by the CLI.

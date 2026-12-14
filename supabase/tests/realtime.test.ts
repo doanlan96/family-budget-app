@@ -23,6 +23,8 @@ describe('realtime publication', () => {
         'household_members',
         'profiles',
         'recurring_rules',
+        'savings_entries',
+        'savings_goals',
         'transactions',
       ])
     })

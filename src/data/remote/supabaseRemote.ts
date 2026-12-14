@@ -58,6 +58,8 @@ const DATA_TABLES: readonly TableName[] = [
   'recurring_rules',
   'budgets',
   'transactions',
+  'savings_goals',
+  'savings_entries',
 ]
 
 function unwrap<T>(response: Response): T | null {

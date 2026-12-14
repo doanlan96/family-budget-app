@@ -111,6 +111,8 @@ export class FakeServer {
     transactions: new Map(),
     budgets: new Map(),
     recurring_rules: new Map(),
+    savings_goals: new Map(),
+    savings_entries: new Map(),
   }
   private readonly listeners = new Set<Listener>()
   private lastStamp = 0
@@ -544,6 +546,28 @@ export class FakeRemote implements RemotePort {
     if (table === 'budgets') {
       checks(Number(row.limit_vnd) > 0)
       if (row.category_id !== null) this.assertCategory({ ...row, kind: undefined }, scope)
+    }
+    if (table === 'savings_goals') {
+      const name = String(row.name ?? '').trim()
+      checks(name.length >= 1 && name.length <= 40)
+      checks(Number(row.color) >= 1 && Number(row.color) <= 10)
+      checks(Number(row.target_vnd) > 0)
+    }
+    if (table === 'savings_entries') this.assertSavingsEntry(row, scope)
+  }
+
+  /** The check constraint of `savings_entries` and its composite foreign key to the goal. */
+  private assertSavingsEntry(row: ServerRow, scope: RemoteScope): void {
+    const amount = Number(row.amount_vnd)
+    const isOpening = row.kind === 'opening' && row.goal_id === null && amount >= 0
+    const isMove = row.kind === 'move' && row.goal_id !== null && amount !== 0
+    if ((!isOpening && !isMove) || String(row.note ?? '').length > 200) {
+      throw new RemoteError('fatal', 'unknown')
+    }
+    if (!isMove) return
+    const goal = this.server.table('savings_goals').get(String(row.goal_id))
+    if (!goal || goal.household_id !== scope.householdId) {
+      throw new RemoteError('fatal', 'foreign_key')
     }
   }
 

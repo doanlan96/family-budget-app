@@ -30,6 +30,8 @@ const TABLES = [
   'transactions',
   'budgets',
   'recurring_rules',
+  'savings_goals',
+  'savings_entries',
 ]
 
 describe('structure (catalog checks)', () => {

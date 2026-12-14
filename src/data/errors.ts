@@ -21,6 +21,9 @@ export const DATA_ERROR_MESSAGES = {
   invalid_range: 'Ngày kết thúc phải sau ngày bắt đầu.',
   invalid_recurrence: 'Thông tin định kỳ không hợp lệ.',
   invalid_row: 'Dữ liệu không hợp lệ.',
+  invalid_opening: 'Số tiền đầu kỳ phải là số nguyên từ 0 trở lên.',
+  goal_missing: 'Không tìm thấy mục tiêu.',
+  insufficient_balance: 'Số dư của mục tiêu không đủ.',
   not_ready: 'Dữ liệu chưa sẵn sàng.',
   storage_failed: 'Không lưu được dữ liệu trên thiết bị.',
 } as const

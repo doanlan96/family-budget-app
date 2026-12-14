@@ -1,0 +1,399 @@
+// Tiết kiệm: total and its split into goals, goal rows, goal screen, sheets, skeleton.
+
+// ---------------------------------------------------------------- total card
+.savings-total {
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+
+  &__label {
+    font-size: var(--fs-footnote);
+    font-weight: var(--fw-medium);
+    color: var(--text-2);
+  }
+
+  &__amount {
+    margin-top: calc(-1 * var(--s-2));
+    font-size: var(--fs-title1);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.02em;
+    line-height: var(--lh-tight);
+
+    &.is-negative {
+      color: var(--danger);
+    }
+  }
+
+  &__opening {
+    border-top: 1px solid var(--border);
+  }
+}
+
+// One strip for the whole amount: a slice per goal in its colour, hatched where still free.
+.savings-split {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+
+  &__part {
+    flex: var(--w) 1 0;
+    min-width: 4px;
+
+    &--free {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--surface-2) 0 4px,
+        var(--border-strong) 4px 5.5px
+      );
+    }
+  }
+}
+
+.savings-shares {
+  display: grid;
+  gap: var(--s-1);
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--s-3);
+  }
+
+  dt {
+    color: var(--text-2);
+  }
+
+  dd {
+    font-weight: var(--fw-semibold);
+  }
+
+  .is-over dd {
+    color: var(--warning-text);
+  }
+}
+
+.savings-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-medium);
+
+  .icon {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+  }
+}
+
+// ---------------------------------------------------------------- opening invite, empty text
+.savings-invite {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  background: var(--accent-soft);
+
+  &__title {
+    font-size: var(--fs-title3);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-snug);
+  }
+
+  &__text {
+    font-size: var(--fs-footnote);
+  }
+
+  .btn--block {
+    margin-top: var(--s-2);
+  }
+}
+
+.savings-none {
+  padding: var(--s-4);
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+}
+
+.btn--block.savings-add {
+  margin: 0 0 var(--s-4);
+}
+
+// ---------------------------------------------------------------- goal rows and progress
+.goal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+
+  &:active {
+    background: var(--surface-2);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__name {
+    font-weight: var(--fw-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__sub {
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+
+    &.is-negative {
+      color: var(--danger);
+    }
+  }
+
+  &__foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+  }
+
+  &__pct {
+    font-weight: var(--fw-semibold);
+  }
+}
+
+.savings-bar {
+  display: block;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  overflow: hidden;
+
+  &__fill {
+    display: block;
+    width: var(--p);
+    height: 100%;
+    border-radius: var(--r-full);
+    transition: width var(--dur-slow) var(--ease-out);
+  }
+}
+
+// ---------------------------------------------------------------- goal screen
+.goal-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--s-1);
+  padding: var(--s-4) 0;
+  text-align: center;
+
+  &__name {
+    max-width: 100%;
+    margin-top: var(--s-2);
+    font-size: var(--fs-title3);
+    font-weight: var(--fw-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  &__amt {
+    width: 100%;
+    font-size: 2.5rem;
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+
+    &.is-negative {
+      color: var(--danger);
+    }
+  }
+
+  &__target {
+    color: var(--text-2);
+    font-size: var(--fs-footnote);
+  }
+}
+
+.goal-status {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+
+  &__date {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+
+    .icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    &.is-overdue {
+      color: var(--warning-text);
+      font-weight: var(--fw-semibold);
+    }
+  }
+}
+
+.goal-move {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 60px;
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--s-2);
+  }
+
+  &__label {
+    font-weight: var(--fw-medium);
+  }
+
+  &__amt {
+    font-weight: var(--fw-semibold);
+
+    &.is-deposit {
+      color: var(--accent-text);
+    }
+  }
+
+  &__sub {
+    font-size: var(--fs-footnote);
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  &__delete {
+    color: var(--text-2);
+
+    .icon {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+.savings-btn--outline {
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+// ---------------------------------------------------------------- sheets and money input
+.savings-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: var(--s-2) var(--s-4) var(--s-4);
+
+  .btn--block {
+    margin-top: 0;
+  }
+
+  &__hint {
+    color: var(--warning-text);
+    font-size: var(--fs-footnote);
+    font-weight: var(--fw-medium);
+  }
+}
+
+// A small secondary action under a field ("Rút hết", "Bỏ hạn").
+.savings-sheet__chip {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+  font-size: var(--fs-footnote);
+  font-weight: var(--fw-semibold);
+}
+
+// iOS gives date inputs their own height and centring, and will not let them shrink.
+.savings-sheet input[type='date'],
+.savings-form input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  text-align: left;
+}
+
+.savings-form .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.savings-money {
+  position: relative;
+  display: block;
+
+  .savings-money__input {
+    padding-right: var(--s-8);
+    font-size: max(16px, var(--fs-title3));
+    font-weight: var(--fw-semibold);
+    text-align: right;
+  }
+
+  &__suffix {
+    position: absolute;
+    top: 50%;
+    right: var(--s-3);
+    transform: translateY(-50%);
+    color: var(--text-2);
+    pointer-events: none;
+  }
+}
+
+// ---------------------------------------------------------------- skeleton
+.savings-skeleton__card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .savings-bar__fill {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .savings-split,
+  .savings-bar {
+    border: 1px solid CanvasText;
+  }
+
+  .savings-bar__fill {
+    background: Highlight;
+  }
+}

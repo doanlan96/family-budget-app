@@ -1,5 +1,12 @@
 import { compareTimestamps } from './timestamps'
-import type { Budget, Category, RecurringRule, Transaction } from './types'
+import type {
+  Budget,
+  Category,
+  RecurringRule,
+  SavingsEntry,
+  SavingsGoal,
+  Transaction,
+} from './types'
 
 function compareText(a: string, b: string): number {
   if (a < b) return -1
@@ -32,4 +39,24 @@ export function compareBudgets(a: Budget, b: Budget): number {
 /** startOn asc, then id. */
 export function compareRules(a: RecurringRule, b: RecurringRule): number {
   return compareText(a.startOn, b.startOn) || compareText(a.id, b.id)
+}
+
+/** Soonest target date first (none last), then name, then id. */
+export function compareSavingsGoals(a: SavingsGoal, b: SavingsGoal): number {
+  const undated = Number(a.targetDate === null) - Number(b.targetDate === null)
+  return (
+    undated ||
+    compareText(a.targetDate ?? '', b.targetDate ?? '') ||
+    a.name.localeCompare(b.name, 'vi') ||
+    compareText(a.id, b.id)
+  )
+}
+
+/** Same order as transactions: occurredOn desc, then createdAt desc, then id. */
+export function compareSavingsEntries(a: SavingsEntry, b: SavingsEntry): number {
+  return (
+    compareText(b.occurredOn, a.occurredOn) ||
+    compareTimestamps(b.createdAt, a.createdAt) ||
+    compareText(a.id, b.id)
+  )
 }

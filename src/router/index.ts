@@ -21,6 +21,9 @@ const LoginView = () => import('@/views/LoginView.vue')
 const RecurringEditView = () => import('@/views/RecurringEditView.vue')
 const RecurringView = () => import('@/views/RecurringView.vue')
 const ReportsView = () => import('@/views/ReportsView.vue')
+const SavingsGoalEditView = () => import('@/views/SavingsGoalEditView.vue')
+const SavingsGoalView = () => import('@/views/SavingsGoalView.vue')
+const SavingsView = () => import('@/views/SavingsView.vue')
 const SettingsView = () => import('@/views/SettingsView.vue')
 const SignUpView = () => import('@/views/SignUpView.vue')
 const ThemeView = () => import('@/views/ThemeView.vue')
@@ -65,6 +68,31 @@ export const routes: RouteRecordRaw[] = [
     name: 'budget',
     component: BudgetView,
     meta: { title: 'Ngân sách', tab: 'budget' },
+  },
+  {
+    path: '/savings',
+    name: 'savings',
+    component: SavingsView,
+    meta: { title: 'Tiết kiệm', tab: 'savings' },
+  },
+  // `new` must stay above `:id`. No tab bar on a goal: the bottom holds Rút / Gửi or Lưu.
+  {
+    path: '/savings/goals/new',
+    name: 'savings-goal-new',
+    component: SavingsGoalEditView,
+    meta: { title: 'Mục tiêu mới' },
+  },
+  {
+    path: '/savings/goals/:id',
+    name: 'savings-goal',
+    component: SavingsGoalView,
+    meta: { title: 'Mục tiêu' },
+  },
+  {
+    path: '/savings/goals/:id/edit',
+    name: 'savings-goal-edit',
+    component: SavingsGoalEditView,
+    meta: { title: 'Sửa mục tiêu' },
   },
   {
     path: '/settings',

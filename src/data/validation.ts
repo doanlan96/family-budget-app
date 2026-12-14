@@ -5,7 +5,16 @@
  */
 import { isIsoDate } from '../domain/dates'
 import { DataError } from './errors'
-import type { Budget, Category, Frequency, Kind, RecurringRule, Transaction } from './types'
+import type {
+  Budget,
+  Category,
+  Frequency,
+  Kind,
+  RecurringRule,
+  SavingsEntry,
+  SavingsGoal,
+  Transaction,
+} from './types'
 
 export const MAX_NOTE_LENGTH = 200
 export const MAX_CATEGORY_NAME_LENGTH = 40
@@ -44,8 +53,8 @@ export function checkCategoryRef(category: Category | undefined, kind: Kind): vo
   if (category.kind !== kind) throw new DataError('category_kind_mismatch', { field: 'categoryId' })
 }
 
-export function validateCategory(row: Category): void {
-  checkKind(row.kind)
+/** The name, icon and colour shared by categories and savings goals. */
+function checkAppearance(row: Pick<Category, 'name' | 'icon' | 'color'>): void {
   const length = row.name.trim().length
   if (length < 1 || length > MAX_CATEGORY_NAME_LENGTH) {
     throw new DataError('invalid_name', { field: 'name' })
@@ -56,6 +65,11 @@ export function validateCategory(row: Category): void {
   if (!Number.isInteger(row.color) || row.color < 1 || row.color > COLOR_SLOTS) {
     throw new DataError('invalid_color', { field: 'color' })
   }
+}
+
+export function validateCategory(row: Category): void {
+  checkKind(row.kind)
+  checkAppearance(row)
   if (!Number.isInteger(row.sortOrder)) throw new DataError('invalid_row', { field: 'sortOrder' })
 }
 
@@ -87,4 +101,26 @@ export function validateRule(row: RecurringRule): void {
   if (row.endOn === null) return
   checkDate(row.endOn, 'endOn')
   if (row.endOn < row.startOn) throw new DataError('invalid_range', { field: 'endOn' })
+}
+
+export function validateSavingsGoal(row: SavingsGoal): void {
+  checkAppearance(row)
+  checkAmount(row.targetVnd, 'targetVnd')
+  if (row.targetDate !== null) checkDate(row.targetDate, 'targetDate')
+}
+
+export function validateSavingsEntry(row: SavingsEntry): void {
+  checkNote(row.note)
+  checkDate(row.occurredOn, 'occurredOn')
+  const isWhole = Number.isSafeInteger(row.amountVnd)
+  if (row.kind === 'opening') {
+    if (row.goalId !== null) throw new DataError('invalid_row', { field: 'goalId' })
+    if (!isWhole || row.amountVnd < 0) {
+      throw new DataError('invalid_opening', { field: 'amountVnd' })
+    }
+    return
+  }
+  if (row.kind !== 'move') throw new DataError('invalid_kind', { field: 'kind' })
+  if (row.goalId === null) throw new DataError('goal_missing', { field: 'goalId' })
+  if (!isWhole || row.amountVnd === 0) throw new DataError('invalid_amount', { field: 'amountVnd' })
 }
